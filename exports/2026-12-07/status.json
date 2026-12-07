@@ -1,0 +1,146 @@
+{
+  "schema": 1,
+  "day": "2026-12-07",
+  "collected": "2026-12-07T17:00:38+09:00",
+  "coverage": "partial",
+  "new_this_run": 535,
+  "day_records": 535,
+  "sources": {
+    "Apple US": {
+      "status": "ok",
+      "error": null,
+      "entries": 20,
+      "latest": "2026-12-03T22:59:23+09:00",
+      "added": 14,
+      "rejected": 0
+    },
+    "MacRumors": {
+      "status": "ok",
+      "error": null,
+      "entries": 20,
+      "latest": "2026-12-07T10:20:18+09:00",
+      "added": 18,
+      "rejected": 0
+    },
+    "9to5Mac": {
+      "status": "ok",
+      "error": null,
+      "entries": 100,
+      "latest": "2026-12-07T00:21:36+09:00",
+      "added": 82,
+      "rejected": 0
+    },
+    "AppleInsider": {
+      "status": "ok",
+      "error": null,
+      "entries": 50,
+      "latest": "2026-12-07T05:36:12+09:00",
+      "added": 47,
+      "rejected": 0
+    },
+    "The Elec": {
+      "status": "ok",
+      "error": null,
+      "entries": 50,
+      "latest": "2026-12-07T16:46:43+09:00",
+      "added": 6,
+      "rejected": 0
+    },
+    "Tom's Hardware": {
+      "status": "ok",
+      "error": null,
+      "entries": 50,
+      "latest": "2026-12-07T01:06:54+09:00",
+      "added": 11,
+      "rejected": 0
+    },
+    "Nikkei Asia": {
+      "status": "undated",
+      "error": null,
+      "entries": 50,
+      "latest": "",
+      "added": 2,
+      "rejected": 0
+    },
+    "Sony Semiconductor": {
+      "status": "ok",
+      "error": null,
+      "entries": 15,
+      "latest": "2026-11-12T00:00:00+09:00",
+      "added": 2,
+      "rejected": 0
+    },
+    "Search/Sales": {
+      "status": "ok",
+      "error": null,
+      "entries": 100,
+      "latest": "2026-12-07T09:03:57+09:00",
+      "added": 100,
+      "rejected": 0
+    },
+    "Search/Suppliers": {
+      "status": "ok",
+      "error": null,
+      "entries": 60,
+      "latest": "2026-12-07T12:53:47+09:00",
+      "added": 20,
+      "rejected": 0
+    },
+    "Search/Chips": {
+      "status": "ok",
+      "error": null,
+      "entries": 100,
+      "latest": "2026-12-07T16:53:20+09:00",
+      "added": 94,
+      "rejected": 0
+    },
+    "Search/Japan": {
+      "status": "ok",
+      "error": null,
+      "entries": 44,
+      "latest": "2026-12-07T05:02:22+09:00",
+      "added": 22,
+      "rejected": 0
+    },
+    "Search/Taiwan": {
+      "status": "ok",
+      "error": null,
+      "entries": 49,
+      "latest": "2026-12-07T16:37:09+09:00",
+      "added": 48,
+      "rejected": 0
+    },
+    "Search/Korea": {
+      "status": "ok",
+      "error": null,
+      "entries": 43,
+      "latest": "2026-12-07T16:16:28+09:00",
+      "added": 28,
+      "rejected": 0
+    },
+    "Search/India": {
+      "status": "ok",
+      "error": null,
+      "entries": 1,
+      "latest": "2026-12-07T15:20:54+09:00",
+      "added": 0,
+      "rejected": 0
+    },
+    "Search/Vietnam": {
+      "status": "ok",
+      "error": null,
+      "entries": 5,
+      "latest": "2026-12-05T09:08:03+09:00",
+      "added": 0,
+      "rejected": 0
+    },
+    "Search/China": {
+      "status": "ok",
+      "error": null,
+      "entries": 43,
+      "latest": "2026-12-07T15:40:00+09:00",
+      "added": 41,
+      "rejected": 0
+    }
+  }
+}

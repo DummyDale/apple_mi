@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "latest": "2026-12-07",
+  "days": [
+    {
+      "day": "2026-12-07",
+      "sha256": {
+        "review.md": "97489235c8c1ce96b46456a084733eeefb8b994da885ebd47b89ee6c796059f2",
+        "status.json": "8df22e8322731bc359df679c1ea80867ec7c5f73846cad7a6df72fd7b943879a",
+        "headlines.jsonl": "b1e814408ea8b6addc4673086b37dda2865b2c21a9548b49c842a2ff2c368216",
+        "news.jsonl": "d9f0a4fca1e972de281e84ca42d18b839f666bfe1f2fcf3bf4493ee5871e51f7"
+      }
+    }
+  ]
+}
