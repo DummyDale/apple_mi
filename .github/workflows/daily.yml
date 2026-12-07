@@ -1,0 +1,43 @@
+name: Daily public news
+on:
+  schedule:
+    - cron: '35 21 * * *' # 06:35 Asia/Seoul the next day
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['config/initial-run.txt']
+permissions:
+  contents: write
+concurrency:
+  group: public-feed-main
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test
+        run: python3 -m unittest discover -s tests -v
+      - name: Collect public feeds
+        run: python3 src/collect.py
+      - name: Save new records
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- exports
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update public news $(date -u +%FT%TZ)"
+          gh auth setup-git
+          for i in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            git fetch origin main && git rebase origin/main || exit 1
+          done
+          exit 1
+      - name: Flag incomplete coverage
+        run: python3 src/status.py
