@@ -19,11 +19,18 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: main
           persist-credentials: false
       - name: Test
         run: python3 -m unittest discover -s tests -v
       - name: Collect public feeds
-        run: python3 src/collect.py
+        run: |
+          today=$(TZ=Asia/Seoul date +%F)
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] && [ -f "exports/$today/status.json" ] && python3 src/status.py; then
+            echo "Already collected $today. Use manual dispatch for a refresh."
+          else
+            python3 src/collect.py
+          fi
       - name: Save new records
         env:
           GH_TOKEN: ${{ github.token }}
