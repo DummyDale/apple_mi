@@ -1,0 +1,50 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><title>Apple MI · 공개정보 검색</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f7fa;color:#152e42;max-width:1280px;margin:auto;padding:28px;font:16px/1.65 'Malgun Gothic',sans-serif;word-break:keep-all}header{border-top:5px solid #16465a;padding:18px 0}h1{font-size:32px;letter-spacing:-1px;margin:2px 0}small,footer{color:#486274}button,input,select{font:inherit;color:inherit;background:white;border:1px solid #bacbd4;border-radius:6px;padding:10px 15px;max-width:100%}button{cursor:pointer}button.on,button:hover{background:#12465a;color:white}nav,.tools{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}input{flex:1;min-width:160px}main{display:grid;grid-template-columns:minmax(260px,35%) minmax(0,1fr);gap:16px}aside,article{background:white;border:1px solid #dbe4eb;border-radius:9px;overflow-wrap:anywhere}aside{max-height:72vh;overflow:auto}aside button{width:100%;text-align:left;border:0;border-bottom:1px solid #dbe4eb;border-radius:0;font-size:15px}aside button span{display:block;font-size:12px;opacity:.82;margin-bottom:4px}article{padding:22px}h2{font-size:22px;line-height:1.45;margin:0 0 14px}h3{font-size:18px;margin:22px 0 6px;color:#065f64}p{margin:8px 0}a{color:#05669b}footer{font-size:13px;padding:16px 0}#count{font-size:14px;margin:8px 0;color:#36576a}strong{color:#00635f}@media(max-width:700px){body{padding:14px}main{display:block}aside{max-height:240px;margin-bottom:12px}article{padding:16px}h1{font-size:26px}}
+table{display:block;overflow:auto;border-collapse:collapse;font-size:14px;margin:14px 0}td,th{border-bottom:1px solid #dce5eb;text-align:left;padding:9px}th{background:#edf3f6}article>p{line-height:1.8}article>p b{color:#16465a}</style>
+<header><small>MARKET INTELLIGENCE　 /　 공개자료 열람용</small><h1>Apple 제품과 공급망</h1><div id="meta"></div></header>
+<nav></nav><div class="tools"><input id="q" placeholder="검색어 입력 · iPhone 18, 소니, 구마모토 등" aria-label="검색"><select id="topic" aria-label="주제"></select><button id="clear">초기화</button></div><div id="count"></div>
+<main><aside aria-label="결과 목록"></aside><article></article></main><footer>오프라인 자료입니다. 원문 링크를 누르면 외부 사이트가 열립니다. 기사 후보의 자동 분류와 실제 공급·생산 영향은 구분해서 확인하세요.</footer>
+<script>
+const D=/*PUBLIC_DATA*/null;
+const $=s=>document.querySelector(s), E=(t,v,p)=>{let a=document.createElement(t);a.textContent=v;if(p)p.append(a);return a},body=$('article');
+function link(label,s,p){try{let u=new URL(s);if(u.protocol!=='https:'||u.username||u.password)return;let a=E('a',label,p);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer'}catch{}}
+function inline(p,line){
+let last=0;for(let m of line.matchAll(/\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*/g)){
+ p.append(line.slice(last,m.index));if(m[3])E('b',m[3],p);else if(m[2].startsWith('https://'))link(m[1],m[2],p);else p.append(m[1]);last=m.index+m[0].length}p.append(line.slice(last))}
+function md(s){let table=null;for(let line of s.split('\n')){line=line.trim();if(!line)continue;
+if(line.startsWith('|')&&line.endsWith('|')){if(/^\|[\s:|\-]+$/.test(line))continue;let tag=table?'td':'th';if(!table)table=E('table','',body);let tr=E('tr','',table);for(let cell of line.slice(1,-1).split('|'))inline(E(tag,'',tr),cell.trim());continue}
+table=null;let p=E(line.startsWith('# ')?'h2':line.startsWith('## ')?'h3':'p','',body);inline(p,line.replace(/^#+ /,'').replace(/^- /,'• '))}}
+const region=r=>(D.regions.find(x=>x.region===r)?.aliases||''),firm=n=>D.aliases.find(x=>n.startsWith(x.prefix))||{};
+const sites=[...D.firms,...D.updates],news=D.news.slice().sort((a,b)=>(b.feed_date||'').localeCompare(a.feed_date||''));
+if(!D){document.body.textContent='먼저 import_public.py로 내려받은 ZIP을 불러오세요.';throw Error('Empty template')}
+let tabs=['분석 보고','기사 검색','공급사·지역','수집 상태'],tab=0;
+const states={ok:'응답 정상',undated:'일자 미제공',error:'수집 실패',stale:'갱신 지연',partial:'일부 확인 제한',failed:'전체 실패'};
+$('#meta').textContent=D.status.collected.slice(0,16).replace('T',' ')+' KST 기준　·　기사 기록 '+news.length+'건　·　분석 보고 '+D.reports.length+'건　·　'+states[D.status.coverage];
+function show(item){body.replaceChildren();item.draw()}
+function go(n,q=''){tab=n;$('#q').value=q;document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i===n));$('#topic').hidden=n!==1;$('#topic').value='';render()}
+tabs.forEach((t,i)=>E('button',t,$('nav')).onclick=()=>go(i));
+$('#topic').add(new Option('전체 주제',''));for(let t of new Set(news.flatMap(a=>a.tags)))$('#topic').add(new Option(t,t));
+let rows=[D.reports.map(([path,s])=>({title:s.split('\n')[0].replace(/^#+ /,''),sub:path,txt:s.replaceAll('아이폰','아이폰 iphone').replaceAll('아이패드','아이패드 ipad').replaceAll('맥북','맥북 macbook'),draw:()=>md(s)})),
+news.map(a=>({title:a.title,sub:(a.feed_date||'날짜 미상').slice(0,10)+' · '+a.publisher,txt:[a.id,a.feed,...a.tags,...a.companies,...a.regions,...a.regions.map(region),...a.companies.map(n=>firm(n).aliases)].join(' '),tags:a.tags,draw:()=>{
+ E('h2',a.title,body);E('p',a.publisher+' · '+(a.feed_date||'피드 날짜 미상'),body);link('기사 열기 ↗',a.url,body);
+ E('h3','자동 분류',body);E('p',a.tags.join(' · ')||'기타',body);E('p','업체명 일치　'+(a.companies.join(', ')||'없음'),body);
+ E('p','지역명 일치　'+(a.regions.join(', ')||'없음'),body);
+ for(let r of a.regions)E('button',r+' 관련 거점',$('article')).onclick=()=>go(2,r);
+ E('h3','관련 분석',body);let rel=D.reports.filter(x=>x[1].includes(a.id));if(!rel.length)E('p','이 기사 ID를 인용한 보고가 없습니다.',body);for(let [p,s] of rel)E('button',p,body).onclick=()=>go(0,a.id);
+ E('p','수집 '+a.observed+' · '+a.feed,body);E('small',a.id+' / '+a.version+(a.previous?' · 이전 판본 있음':''),body)}})),
+sites.map(x=>({title:x.supplier,sub:(x.country||'추가 근거')+' · '+x.region,txt:[region(x.region),firm(x.supplier).aliases,firm(x.supplier).sector,x.stage].join(' '),draw:()=>{
+ E('h2',x.supplier,body);E('p',x.region+' · '+(x.country||'추가 근거'),body);E('p','회사 단위 후보 분야　'+(firm(x.supplier).sector||'미분류'),body);
+ E('p',x.stage||'FY2023 명단 기준. 제조 지원 거점이 포함될 수 있으며 현재 공급 모델·공정은 미확인입니다.',body);
+ link(x.source?'추가 발표 확인 ↗':'Apple 원문 '+x.fy2023_pdf_page+'쪽 ↗',x.source||'https://s203.q4cdn.com/367071867/files/doc_downloads/2024/04/Apple-Supplier-List.pdf#page='+x.fy2023_pdf_page,body);
+ E('h3','관련 기사 찾기',body);E('button','회사명',body).onclick=()=>go(1,x.supplier);E('button','지역명',body).onclick=()=>go(1,x.region)}})),
+Object.entries(D.status.sources).map(([n,s])=>({title:n,sub:states[s.status],txt:s.error||'',draw:()=>{E('h2',n,body);E('p',states[s.status]+' '+(s.error||''),body);E('p','최근 피드 날짜　'+(s.latest||'미확인'),body);E('p','최근 실행에서 확인한 항목 '+s.entries+'건 · 신규 저장 '+s.added+'건',body);E('p','정상 응답도 전체 기사 수집이나 원문 검증을 보장하지 않습니다.',body)}}))];
+function render(){let q=$('#q').value.toLowerCase().trim().split(/\s+/).map(k=>({'아이폰':'iphone','아이패드':'ipad','맥북':'macbook'}[k]||k)),t=$('#topic').value;
+let a=rows[tab].filter(x=>(!t||x.tags?.includes(t))&&q.every(k=>(x.title+' '+x.sub+' '+x.txt).toLowerCase().includes(k)));
+$('#count').textContent=tabs[tab]+'　'+a.length+'건';let p=$('aside');p.replaceChildren();p.scrollTop=0;let i=0;
+function more(){let end=Math.min(i+80,a.length);for(;i<end;i++){let x=a[i],b=E('button','',p);E('span',x.sub,b);b.append(x.title);b.onclick=()=>{p.querySelector('.on')?.classList.remove('on');b.classList.add('on');show(x)}}if(i<a.length){let b=E('button','더 보기',p);b.onclick=()=>{b.remove();more()}}}
+more();if(a.length)p.firstChild.click();else body.textContent='일치하는 항목이 없습니다. 다른 탭이나 검색어를 확인하세요.'}
+$('#q').oninput=render;$('#topic').onchange=render;$('#clear').onclick=()=>go(tab);go(D.reports.length?0:1)
+</script></html>
