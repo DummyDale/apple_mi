@@ -16,11 +16,18 @@ let last=0;for(let m of line.matchAll(/\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*/g
  p.append(line.slice(last,m.index));if(m[3])E('b',m[3],p);else if(m[2].startsWith('https://'))link(m[1],m[2],p);else p.append(m[1]);last=m.index+m[0].length}p.append(line.slice(last))}
 function md(s){let table=null;for(let line of s.split('\n')){line=line.trim();if(!line)continue;
 if(line.startsWith('|')&&line.endsWith('|')){if(/^\|[\s:|\-]+$/.test(line))continue;let tag=table?'td':'th';if(!table)table=E('table','',body);let tr=E('tr','',table);for(let cell of line.slice(1,-1).split('|'))inline(E(tag,'',tr),cell.trim());continue}
-table=null;let p=E(line.startsWith('# ')?'h2':line.startsWith('## ')?'h3':'p','',body);inline(p,line.replace(/^#+ /,'').replace(/^- /,'• '))}}
+table=null;let p=E(line.startsWith('# ')?'h2':/^#{2,6} /.test(line)?'h3':'p','',body);inline(p,line.replace(/^#+ /,'').replace(/^- /,'• '))}}
+if (!D) throw new Error('먼저 import_public.py로 ZIP을 불러오세요.');
+const facilityById=new Map(D.facilities.map(f=>[f.site_id,f]));
+const topics=new Map();
+for (const entry of D.issues) {
+    if (!topics.has(entry.topic_id)) topics.set(entry.topic_id, []);
+    topics.get(entry.topic_id).push(entry);
+}
+for (const entries of topics.values()) entries.sort((a,b)=>a.date.localeCompare(b.date));
 const region=r=>(D.regions.find(x=>x.region===r)?.aliases||''),firm=n=>D.aliases.find(x=>n.startsWith(x.prefix))||{};
-const sites=[...D.firms,...D.updates],news=D.news.slice().sort((a,b)=>(b.feed_date||'').localeCompare(a.feed_date||''));
-if(!D){document.body.textContent='먼저 import_public.py로 내려받은 ZIP을 불러오세요.';throw Error('Empty template')}
-let tabs=['분석 보고','기사 검색','공급사·지역','수집 상태'],tab=0;
+const sites=[...D.facilities,...D.firms,...D.updates],news=D.news.slice().sort((a,b)=>(b.feed_date||'').localeCompare(a.feed_date||''));
+let tabs=['분석 보고','기사 검색','공급사·지역','수집 상태','이슈 이력'],tab=0;
 const states={ok:'응답 정상',undated:'일자 미제공',error:'수집 실패',stale:'갱신 지연',partial:'일부 확인 제한',failed:'전체 실패'};
 $('#meta').textContent=D.status.collected.slice(0,16).replace('T',' ')+' KST 기준　·　기사 기록 '+news.length+'건　·　분석 보고 '+D.reports.length+'건　·　'+states[D.status.coverage];
 function show(item){body.replaceChildren();item.draw()}
@@ -28,19 +35,53 @@ function go(n,q=''){tab=n;$('#q').value=q;document.querySelectorAll('nav button'
 tabs.forEach((t,i)=>E('button',t,$('nav')).onclick=()=>go(i));
 $('#topic').add(new Option('전체 주제',''));for(let t of new Set(news.flatMap(a=>a.tags)))$('#topic').add(new Option(t,t));
 let rows=[D.reports.map(([path,s])=>({title:s.split('\n')[0].replace(/^#+ /,''),sub:path,txt:s.replaceAll('아이폰','아이폰 iphone').replaceAll('아이패드','아이패드 ipad').replaceAll('맥북','맥북 macbook'),draw:()=>md(s)})),
-news.map(a=>({title:a.title,sub:(a.feed_date||'날짜 미상').slice(0,10)+' · '+a.publisher,txt:[a.id,a.feed,...a.tags,...a.companies,...a.regions,...a.regions.map(region),...a.companies.map(n=>firm(n).aliases)].join(' '),tags:a.tags,draw:()=>{
+news.map(a=>({title:a.title,sub:(a.feed_date||'날짜 미상').slice(0,10)+' · '+a.publisher,txt:[a.id,a.feed,...a.tags,...a.companies,...a.regions,...a.regions.map(region),...a.companies.map(n=>firm(n).aliases),...(a.facilities||[]).map(id=>facilityById.get(id)?.facility)].join(' '),tags:a.tags,draw:()=>{
  E('h2',a.title,body);E('p',a.publisher+' · '+(a.feed_date||'피드 날짜 미상'),body);link('기사 열기 ↗',a.url,body);
  E('h3','자동 분류',body);E('p',a.tags.join(' · ')||'기타',body);E('p','업체명 일치　'+(a.companies.join(', ')||'없음'),body);
  E('p','지역명 일치　'+(a.regions.join(', ')||'없음'),body);
  for(let r of a.regions)E('button',r+' 관련 거점',$('article')).onclick=()=>go(2,r);
+ for(const id of a.facilities||[]) {
+   const f=facilityById.get(id);
+   if(f)E('button',f.facility+' · 공장명 일치',body).onclick=()=>go(2,id);
+ }
+ for(const [id,entries] of topics) {
+   if(entries.some(e=>e.article_ids.includes(a.id)))E('button',entries.at(-1).title+' · 이슈 이력',body).onclick=()=>go(4,id);
+ }
  E('h3','관련 분석',body);let rel=D.reports.filter(x=>x[1].includes(a.id));if(!rel.length)E('p','이 기사 ID를 인용한 보고가 없습니다.',body);for(let [p,s] of rel)E('button',p,body).onclick=()=>go(0,a.id);
  E('p','수집 '+a.observed+' · '+a.feed,body);E('small',a.id+' / '+a.version+(a.previous?' · 이전 판본 있음':''),body)}})),
-sites.map(x=>({title:x.supplier,sub:(x.country||'추가 근거')+' · '+x.region,txt:[region(x.region),firm(x.supplier).aliases,firm(x.supplier).sector,x.stage].join(' '),draw:()=>{
- E('h2',x.supplier,body);E('p',x.region+' · '+(x.country||'추가 근거'),body);E('p','회사 단위 후보 분야　'+(firm(x.supplier).sector||'미분류'),body);
+sites.map(x=>({title:x.facility||x.supplier,sub:(x.site_id?x.supplier:x.country||'추가 근거')+' · '+x.region,txt:[region(x.region),firm(x.supplier).aliases,firm(x.supplier).sector,x.stage,x.site_id,x.aliases,x.process,x.apple_link].join(' '),draw:()=>{
+ E('h2',x.facility||x.supplier,body);E('p',x.region+' · '+(x.site_id?x.supplier:x.country||'추가 근거'),body);
+ if(x.site_id){
+   E('h3','공정·가동 단계',body);E('p',x.process+' · '+x.stage,body);
+   E('h3','Apple 공급 근거',body);E('p',x.apple_link,body);
+   E('p',[x.evidence_day,x.evidence].filter(Boolean).join(' · '),body);
+   link('근거 확인 ↗',x.source,body);
+   if(x.source_2){body.append(' · ');link('추가 근거 ↗',x.source_2,body)}
+   E('h3','관련 기사 찾기',body);
+   E('button','사업장명 일치',body).onclick=()=>go(1,x.facility);
+   E('button','지역명 일치',body).onclick=()=>go(1,x.region);
+   return;
+ }E('p','회사 단위 후보 분야　'+(firm(x.supplier).sector||'미분류'),body);
  E('p',x.stage||'FY2023 명단 기준. 제조 지원 거점이 포함될 수 있으며 현재 공급 모델·공정은 미확인입니다.',body);
  link(x.source?'추가 발표 확인 ↗':'Apple 원문 '+x.fy2023_pdf_page+'쪽 ↗',x.source||'https://s203.q4cdn.com/367071867/files/doc_downloads/2024/04/Apple-Supplier-List.pdf#page='+x.fy2023_pdf_page,body);
  E('h3','관련 기사 찾기',body);E('button','회사명',body).onclick=()=>go(1,x.supplier);E('button','지역명',body).onclick=()=>go(1,x.region)}})),
 Object.entries(D.status.sources).map(([n,s])=>({title:n,sub:states[s.status],txt:s.error||'',draw:()=>{E('h2',n,body);E('p',states[s.status]+' '+(s.error||''),body);E('p','최근 피드 날짜　'+(s.latest||'미확인'),body);E('p','최근 실행에서 확인한 항목 '+s.entries+'건 · 신규 저장 '+s.added+'건',body);E('p','정상 응답도 전체 기사 수집이나 원문 검증을 보장하지 않습니다.',body)}}))];
+rows.push([...topics.entries()].sort((a,b)=>b[1].at(-1).date.localeCompare(a[1].at(-1).date))
+.map(([topic,entries])=>{
+ const latest=entries.at(-1);
+ return {title:latest.title,sub:latest.date+' · '+latest.status,txt:[topic,...entries.flatMap(x=>[x.fact,x.impact,x.check,...x.article_ids])].join(' '),
+  draw:()=>{
+   E('h2',latest.title,body);
+   E('p','최신 판단　'+latest.impact,body);
+   E('p','다음 확인　'+latest.check,body);
+   for(const entry of [...entries].reverse()){
+    E('h3',entry.date+' · '+entry.status,body);
+    E('p',entry.fact,body);
+    link('원문 근거 ↗',entry.url,body);
+    for(const id of entry.article_ids){body.append(' ');E('button','수집 기사',body).onclick=()=>go(1,id)}
+   }
+  }};
+}));
 function render(){let q=$('#q').value.toLowerCase().trim().split(/\s+/).map(k=>({'아이폰':'iphone','아이패드':'ipad','맥북':'macbook'}[k]||k)),t=$('#topic').value;
 let a=rows[tab].filter(x=>(!t||x.tags?.includes(t))&&q.every(k=>(x.title+' '+x.sub+' '+x.txt).toLowerCase().includes(k)));
 $('#count').textContent=tabs[tab]+'　'+a.length+'건';let p=$('aside');p.replaceChildren();p.scrollTop=0;let i=0;

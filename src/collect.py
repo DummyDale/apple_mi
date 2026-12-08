@@ -78,6 +78,11 @@ class Matcher:
         regions={k:[k] for k in self.by_region}
         for row in table('config/regions.csv'):
             regions.setdefault(row['region'],[row['region']]).extend(row['aliases'].split('|'))
+        self.facilities = {
+            row['site_id']: pattern(row['aliases'].split('|'))
+            for row in table('reference/facilities.csv')
+            if row['aliases']
+        }
         self.sites={k:pattern(v) for k,v in regions.items()}
         self.companies={k:pattern(v) for k,v in self.terms.items()}
     def match(self,s):
@@ -90,7 +95,7 @@ TOPICS={
  '제품·서비스':r'apple intelligence|siri|icloud|applecare|ios\b|trade.in|subscription',
  '가격·판촉':r'price|discount|promotion|할인|가격|降价|促銷',
  '판매·생산':r'shipment|sales|sell.through|demand|inventory|orders?|production|build plan|출하|판매|발주|감산|재고|訂單|销量|减产',
- '공급차질':r'outage|halt|suspend|disrupt|shutdown|earthquake|flood|factory fire|recall|shortage|정전|지진|가동 중단|파업|停電|停工|地震|操業停止|mất điện',
+ '공급차질':r'resum(e|ed|ption)|outage|halt|suspend|disrupt|shutdown|earthquake|flood|factory fire|recall|shortage|정전|지진|가동 중단|재가동|생산재개|파업|停電|停工|地震|操業停止|mất điện',
  '투자·조달':r'invest|capacity|joint venture|supplier|foundry|fab\b|증설|투자|양산|공급|擴產|増設',
  'PC·태블릿':r'\bpc[s]?\b|laptop|notebook|tablet|copilot\+|태블릿|노트북',
  'IB·조사기관':r'j\.?p\.? ?morgan|morgan stanley|counterpoint|omdia|\bidc\b|goldman sachs|barclays|\bubs\b'
@@ -98,13 +103,14 @@ TOPICS={
 def classify(name,title,info,m):
     s=title+' '+info
     firms,areas=m.match(s)
+    facilities = sorted(key for key, pattern in m.facilities.items() if pattern.search(s))
     tags=[k for k,p in TOPICS.items() if re.search(p,s,re.I)]
     core=bool(re.search(r'apple\b|애플|蘋果|苹果|アイフォン',s,re.I) or set(tags)&{'iPhone','Mac','iPad'})
-    if not (core or firms or 'PC·태블릿' in tags or (areas and '공급차질' in tags)
+    if not (core or firms or facilities or 'PC·태블릿' in tags or (areas and '공급차질' in tags)
             or name in ('Sony Semiconductor','Apple US')):return
-    risk='공급차질' in tags and bool(core or firms or areas)
+    risk='공급차질' in tags and bool(core or firms or areas or facilities)
     score=3 if risk else 2 if (set(tags)&{'판매·생산','투자·조달','IB·조사기관'}) else 1
-    return dict(companies=firms,regions=areas,tags=tags,review=score)
+    return dict(companies=firms,regions=areas,facilities=facilities,tags=tags,review=score)
 def sources():
     cfg=json.loads((ROOT/'config/sources.json').read_text())
     feeds=cfg['feeds'].copy()

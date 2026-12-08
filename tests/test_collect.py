@@ -12,6 +12,11 @@ class Tests(unittest.TestCase):
         self.assertIn('Sony Corporation',m.by_region['Kumamoto'])
         self.assertEqual(r['review'],3)
         self.assertIn('Hon Hai',classify('local','鴻海訂單','',m)['companies'][0])
+    def test_verified_facility_alias(self):
+        article = classify('local', '合志市で停電', '', Matcher())
+        self.assertEqual(article['facilities'], ['avsm-koshi'])
+        self.assertEqual(article['companies'], [])
+        self.assertEqual(article['review'], 3)
     def test_links(self):
         self.assertEqual(url('https://test.org/a?utm_source=x&id=97#f'),'https://test.org/a?id=97')
         for s in ['file:///a','javascript:123','https://x@y/a','https://x/<bad>']:

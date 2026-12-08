@@ -18,6 +18,11 @@ class Viewer(unittest.TestCase):
                     f.writestr('main/exports/index.json',json.dumps(dict(schema=1,days=[dict(day=day,sha256=hashes)])))
                     for name,text in files.items():f.writestr('main/exports/'+day+'/'+name,text)
                     f.writestr('main/reports/daily/2026-12-07.md','sample')
+                    event = dict(topic_id='example', title='Example', date=day, status='복구',
+                                 fact='Production resumed', impact='Unconfirmed', check='Shipment',
+                                 url='https://example.com/news', article_ids=[])
+                    for name in (day, day+'-v2'):
+                        f.writestr('main/reports/events/'+name+'.jsonl',json.dumps(event))
                     f.writestr('../outside','ignore')
             pack()
             for _ in range(2):self.assertEqual(build(z,out),(1,1,761))
@@ -27,3 +32,4 @@ class Viewer(unittest.TestCase):
             with self.assertRaises(ValueError):build(z,out)
             with sqlite3.connect(out/'apple_public.sqlite') as db:
                 self.assertEqual(db.execute('SELECT count(*) FROM news').fetchone()[0],1)
+                self.assertEqual(db.execute('SELECT count(*) FROM issue_entries').fetchone()[0],1)

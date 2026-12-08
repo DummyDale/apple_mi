@@ -1,23 +1,84 @@
 {
- "feeds": {
- "Apple US":"https://www.apple.com/newsroom/rss-feed.rss",
- "MacRumors":"https://feeds.macrumors.com/MacRumors-All",
- "9to5Mac":"https://9to5mac.com/feed/",
- "AppleInsider":"https://appleinsider.com/rss/news/",
- "The Elec":"https://www.thelec.net/rss/allArticle.xml",
- "Tom's Hardware":"https://www.tomshardware.com/feeds/all",
- "Nikkei Asia":"https://asia.nikkei.com/rss/feed/nar",
- "Sony Semiconductor":"https://www.sony-semicon.com/en/news/index.html"
- },
- "search": {
- "Sales":["en-US","US","(iPhone OR iPad OR MacBook) (shipments OR sell-through OR production OR orders OR JPMorgan OR Counterpoint)"],
- "Suppliers":["en-US","US","(Foxconn OR Luxshare OR Pegatron OR Quanta OR Tata Electronics) (production OR factory OR orders OR investment)"],
- "Chips":["en-US","US","(TSMC OR Amkor OR Broadcom OR Qualcomm OR Micron OR Kioxia) (fab OR packaging OR Apple OR capacity)"],
- "Japan":["ja","JP","(ソニー OR 熊本 OR 長崎) (半導体 OR 停電 OR 操業停止 OR 増設)"],
- "Taiwan":["zh-TW","TW","(台積電 OR 鴻海 OR 大立光 OR 和碩 OR 廣達) (訂單 OR 停工 OR 擴產 OR 蘋果)"],
- "Korea":["ko","KR","(LG이노텍 OR 삼성디스플레이 OR LG디스플레이 OR LX세미콘) (애플 OR 아이폰 OR 증설 OR 가동)"],
- "India":["en-IN","IN","(Tamil Nadu OR Karnataka) (iPhone OR Foxconn OR Tata Electronics OR factory shutdown)"],
- "Vietnam":["vi","VN","(Hải Phòng OR Bắc Ninh) (LG Innotek OR Foxconn OR Luxshare OR mất điện)"],
- "China":["zh-CN","CN","(苹果 OR iPhone OR 富士康 OR 京东方) (销量 OR 降价 OR 减产 OR 郑州)"]
- }
+  "feeds": {
+    "Apple US": "https://www.apple.com/newsroom/rss-feed.rss",
+    "MacRumors": "https://feeds.macrumors.com/MacRumors-All",
+    "9to5Mac": "https://9to5mac.com/feed/",
+    "AppleInsider": "https://appleinsider.com/rss/news/",
+    "The Elec": "https://www.thelec.net/rss/allArticle.xml",
+    "Tom's Hardware": "https://www.tomshardware.com/feeds/all",
+    "Nikkei Asia": "https://asia.nikkei.com/rss/feed/nar",
+    "Sony Semiconductor": "https://www.sony-semicon.com/en/news/index.html"
+  },
+  "search": {
+    "Sales": [
+      "en-US",
+      "US",
+      "(iPhone OR iPad OR MacBook) (shipments OR sell-through OR production OR orders OR JPMorgan OR Counterpoint)"
+    ],
+    "Suppliers": [
+      "en-US",
+      "US",
+      "(Foxconn OR Luxshare OR Pegatron OR Quanta OR Tata Electronics) (production OR factory OR orders OR investment)"
+    ],
+    "Chips": [
+      "en-US",
+      "US",
+      "(TSMC OR Amkor OR Broadcom OR Qualcomm OR Micron OR Kioxia) (fab OR packaging OR Apple OR capacity)"
+    ],
+    "Japan": [
+      "ja",
+      "JP",
+      "(ソニー OR 熊本 OR 長崎) (半導体 OR 停電 OR 操業停止 OR 増設)"
+    ],
+    "Taiwan": [
+      "zh-TW",
+      "TW",
+      "(台積電 OR 鴻海 OR 大立光 OR 和碩 OR 廣達) (訂單 OR 停工 OR 擴產 OR 蘋果)"
+    ],
+    "Korea": [
+      "ko",
+      "KR",
+      "(LG이노텍 OR 삼성디스플레이 OR LG디스플레이 OR LX세미콘) (애플 OR 아이폰 OR 증설 OR 가동)"
+    ],
+    "India": [
+      "en-IN",
+      "IN",
+      "(Tamil Nadu OR Karnataka) (iPhone OR Foxconn OR Tata Electronics OR factory shutdown)"
+    ],
+    "Vietnam": [
+      "vi",
+      "VN",
+      "(Hải Phòng OR Bắc Ninh) (LG Innotek OR Foxconn OR Luxshare OR mất điện)"
+    ],
+    "China": [
+      "zh-CN",
+      "CN",
+      "(苹果 OR iPhone OR 富士康 OR 京东方) (销量 OR 降价 OR 减产 OR 郑州)"
+    ],
+    "IB Builds": [
+      "en-US",
+      "US",
+      "(iPhone OR MacBook OR iPad) (\"EMS build\" OR \"J.P. Morgan\" OR JPMorgan OR \"Morgan Stanley\" OR UBS)"
+    ],
+    "Research Releases": [
+      "en-US",
+      "US",
+      "(iPhone OR iPad OR MacBook OR \"smartphone SoC\") (site:counterpointresearch.com OR site:idc.com OR site:omdia.tech.informa.com OR site:trendforce.com)"
+    ],
+    "US Facilities": [
+      "en-US",
+      "US",
+      "(Peoria OR Harrodsburg OR \"TSMC Arizona\" OR \"Samsung Austin\" OR \"Mac mini Houston\" OR \"Coherent Sherman\") (Apple OR production OR outage OR expansion OR plant)"
+    ],
+    "Japan JV": [
+      "ja",
+      "JP",
+      "(\"Advanced Vision Semiconductor Manufacturing\" OR 合志市 OR 熊本) (ソニー OR TSMC OR 画像センサー OR 停電)"
+    ],
+    "Battery": [
+      "ko",
+      "KR",
+      "(\"LG에너지솔루션\" OR LG엔솔) (공장 OR 중단 OR 재가동 OR 생산재개)"
+    ]
+  }
 }

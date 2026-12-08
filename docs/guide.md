@@ -26,3 +26,10 @@ python -m unittest discover -s tests -v
 python src/collect.py
 python src/status.py
 ```
+
+## 사업장·이슈 근거
+
+- reference/facilities.csv · 공장명, 공정, 가동·건설·협력 단계, Apple 적용 근거, 현지 별칭과 원문.
+- 기사 facilities 값은 공장명 또는 별칭의 텍스트 일치다. 해당 공장의 생산 차질은 원문에서 확인한다.
+- reports/events의 일별 JSONL · 주제별 신규·변경·정정·복구·종료. 필드와 보고 양식은 [작성 지침](../reports/STYLE.md) 참조.
+- 발간 감시는 공개 검색과 공개 카탈로그를 사용한다. 유료 원문 접근과 발간 전수 확인은 별도.
