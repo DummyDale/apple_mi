@@ -1,0 +1,186 @@
+{
+  "schema": 1,
+  "day": "2026-12-09",
+  "collected": "2026-12-09T07:57:56+09:00",
+  "coverage": "partial",
+  "new_this_run": 310,
+  "day_records": 310,
+  "sources": {
+    "Apple US": {
+      "status": "ok",
+      "error": null,
+      "entries": 20,
+      "latest": "2026-12-08T23:59:21+09:00",
+      "added": 1,
+      "rejected": 0
+    },
+    "MacRumors": {
+      "status": "ok",
+      "error": null,
+      "entries": 20,
+      "latest": "2026-12-09T06:09:24+09:00",
+      "added": 12,
+      "rejected": 0
+    },
+    "9to5Mac": {
+      "status": "ok",
+      "error": null,
+      "entries": 100,
+      "latest": "2026-12-09T07:15:06+09:00",
+      "added": 27,
+      "rejected": 0
+    },
+    "AppleInsider": {
+      "status": "ok",
+      "error": null,
+      "entries": 50,
+      "latest": "2026-12-09T05:28:02+09:00",
+      "added": 12,
+      "rejected": 0
+    },
+    "The Elec": {
+      "status": "ok",
+      "error": null,
+      "entries": 50,
+      "latest": "2026-12-08T18:17:28+09:00",
+      "added": 2,
+      "rejected": 0
+    },
+    "Tom's Hardware": {
+      "status": "ok",
+      "error": null,
+      "entries": 50,
+      "latest": "2026-12-09T06:30:00+09:00",
+      "added": 3,
+      "rejected": 0
+    },
+    "Nikkei Asia": {
+      "status": "undated",
+      "error": null,
+      "entries": 50,
+      "latest": "",
+      "added": 0,
+      "rejected": 0
+    },
+    "Sony Semiconductor": {
+      "status": "ok",
+      "error": null,
+      "entries": 15,
+      "latest": "2026-11-12T00:00:00+09:00",
+      "added": 0,
+      "rejected": 0
+    },
+    "Search/Sales": {
+      "status": "ok",
+      "error": null,
+      "entries": 100,
+      "latest": "2026-12-09T04:26:56+09:00",
+      "added": 27,
+      "rejected": 0
+    },
+    "Search/Suppliers": {
+      "status": "ok",
+      "error": null,
+      "entries": 54,
+      "latest": "2026-12-09T06:21:35+09:00",
+      "added": 2,
+      "rejected": 0
+    },
+    "Search/Chips": {
+      "status": "ok",
+      "error": null,
+      "entries": 100,
+      "latest": "2026-12-09T07:26:00+09:00",
+      "added": 28,
+      "rejected": 0
+    },
+    "Search/Japan": {
+      "status": "ok",
+      "error": null,
+      "entries": 36,
+      "latest": "2026-12-08T18:12:19+09:00",
+      "added": 2,
+      "rejected": 0
+    },
+    "Search/Taiwan": {
+      "status": "ok",
+      "error": null,
+      "entries": 55,
+      "latest": "2026-12-09T00:00:00+09:00",
+      "added": 18,
+      "rejected": 0
+    },
+    "Search/Korea": {
+      "status": "ok",
+      "error": null,
+      "entries": 44,
+      "latest": "2026-12-09T06:00:00+09:00",
+      "added": 12,
+      "rejected": 0
+    },
+    "Search/India": {
+      "status": "ok",
+      "error": null,
+      "entries": 1,
+      "latest": "2026-12-02T11:30:33+09:00",
+      "added": 0,
+      "rejected": 0
+    },
+    "Search/Vietnam": {
+      "status": "ok",
+      "error": null,
+      "entries": 4,
+      "latest": "2026-12-08T12:12:00+09:00",
+      "added": 0,
+      "rejected": 0
+    },
+    "Search/China": {
+      "status": "ok",
+      "error": null,
+      "entries": 43,
+      "latest": "2026-12-09T04:20:25+09:00",
+      "added": 13,
+      "rejected": 0
+    },
+    "Search/IB Builds": {
+      "status": "ok",
+      "error": null,
+      "entries": 19,
+      "latest": "2026-12-09T07:31:25+09:00",
+      "added": 6,
+      "rejected": 0
+    },
+    "Search/Research Releases": {
+      "status": "ok",
+      "error": null,
+      "entries": 14,
+      "latest": "2026-12-08T09:10:59+09:00",
+      "added": 1,
+      "rejected": 0
+    },
+    "Search/US Facilities": {
+      "status": "ok",
+      "error": null,
+      "entries": 64,
+      "latest": "2026-12-09T07:31:00+09:00",
+      "added": 40,
+      "rejected": 0
+    },
+    "Search/Japan JV": {
+      "status": "ok",
+      "error": null,
+      "entries": 42,
+      "latest": "2026-12-09T05:00:00+09:00",
+      "added": 5,
+      "rejected": 0
+    },
+    "Search/Battery": {
+      "status": "ok",
+      "error": null,
+      "entries": 100,
+      "latest": "2026-12-09T06:51:26+09:00",
+      "added": 99,
+      "rejected": 0
+    }
+  }
+}
