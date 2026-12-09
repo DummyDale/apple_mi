@@ -21,7 +21,7 @@ class Contract(unittest.TestCase):
         for path in files:
             for n, line in enumerate(path.read_text(encoding='utf8').splitlines(), 1):
                 with self.subTest(path=path.name, line=n):
-                    issue_record(line)
+                    validate_optional(issue_record(line)[1])
 
     def test_files(self):
         headers = {
@@ -79,3 +79,45 @@ class Contract(unittest.TestCase):
             for path in root.rglob('*'):
                 if path.is_file():
                     self.assertNotIn('transient sample', path.read_text(encoding='utf8'))
+
+
+def validate_optional(entry):
+    import math
+    from src.collect import TOPICS
+
+    def string(x):
+        return isinstance(x, str) and bool(x.strip())
+
+    products = entry.get('products', [])
+    if not isinstance(products, list) or not all(map(string, products)):
+        raise ValueError('products')
+    if 'category' in entry and (not string(entry['category']) or entry['category'] not in TOPICS):
+        raise ValueError('category')
+    if 'evidence_level' in entry and entry['evidence_level'] not in ('공식','보도','루머','분석가'):
+        raise ValueError('evidence_level')
+    values = entry.get('numeric', [])
+    if not isinstance(values, list):
+        raise ValueError('numeric')
+    for row in values:
+        if not isinstance(row, dict) or not all(string(row.get(k)) for k in ('metric','unit','period','scope')):
+            raise ValueError('numeric labels')
+        if not {'prev','new'} <= row.keys():
+            raise ValueError('numeric keys')
+        numbers = [row[k] for k in ('prev','new') if row[k] is not None]
+        if not numbers or not all(type(x) in (int,float) and math.isfinite(x) for x in numbers):
+            raise ValueError('numeric values')
+
+
+class OptionalFields(unittest.TestCase):
+    def test_optional(self):
+        row = dict(metric='출하',prev=None,new=10,unit='대',period='2026',scope='예시')
+        entry = dict(topic_id='ipad-shipment',title='출하',date='2026-12-09',status='신규',
+                     fact='예시',impact='미확인',check='변화',url='https://example.org/n',
+                     article_ids=[],products=['iPad'],category='판매·생산',
+                     evidence_level='보도',numeric=[row])
+        validate_optional(issue_record(json.dumps(entry))[1])
+        for bad in [dict(products='iPad'),dict(category='unknown'),dict(evidence_level='기타'),
+                    dict(numeric={}),dict(numeric=[{}]),dict(numeric=[dict(row,new=True)]),
+                    dict(numeric=[dict(row,new=None)]),dict(numeric=[dict(row,unit='')])]:
+            with self.assertRaises(ValueError):
+                validate_optional(dict(entry,**bad))
