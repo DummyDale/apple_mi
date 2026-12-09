@@ -15,7 +15,7 @@ Python 3.11 이상 표준 라이브러리로 동작한다. 매일 한 번 GitHub
 
 - exports/index.json의 날짜별 SHA-256은 반입 누락과 변경 확인용이다. 서명이나 원문 신뢰도를 보증하지 않는다.
 - exports/YYYY-MM-DD/news.jsonl은 수집일별 신규·수정 기록이다. id와 version으로 중복 반입을 막는다. feed_date와 observed는 각각 피드 날짜와 관측 시각이다.
-- headlines.jsonl은 당일 동일 매체·제목·날짜를 묶은 검토용 목록이다. review.md는 상위 40건만 표시한다.
+- headlines.jsonl은 당일 최신 판본에서 사건 키, 정규 제목 순으로 묶은 목록. review.md는 태그별 최대 3건씩 우선 확보 후 순위순 보충(전체 40건 한도). 동일 회사·주제·날짜의 별개 사건은 합쳐질 수 있어 원문 확인 필요. news의 outlets는 저장 배치 시점 누적 매체 수로 이전 행은 유지.
 - status.json의 error는 요청 또는 파싱 실패, stale은 최근 피드 날짜 지연, undated는 날짜 미제공이다. 비정기 Sony 공지에는 일주일 지연 기준을 적용하지 않는다. 장애가 있어도 정상 자료를 보존한다.
 - reports/daily 및 reports/weekly에는 실제 확인한 근거만 기록한다. 원문 미확인, 추정, 반론과 확인 범위를 구분한다.
 

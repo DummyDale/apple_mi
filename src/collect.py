@@ -268,6 +268,107 @@ def rows(path):
             for line in f:
                 if line.strip():yield json.loads(line)
 
+def title_key(title,publisher,norm=''):
+    text=title.casefold().strip()
+    for name in (publisher,norm):
+        if name:
+            text=re.sub(r'\s+[-–—]\s+'+re.escape(name.casefold().strip())+r'\s*$','',text)
+    return sha(re.sub(r'[\W_]+','',text) or text)[:20]
+
+
+def rank(a):
+    # Compare publication days first so source quality breaks same-day ties.
+    date=a['feed_date'] or ''
+    return (date[:10],a['review'],'DCBA'.index(a.get('tier','C')),a.get('outlets',0),date)
+
+
+def groups(today,aliases):
+    # Only the last correction per ID represents a headline. Older rows remain immutable.
+    latest={a['id']:a for a in today}
+    articles=[]
+    for a in latest.values():
+        b=a.copy()
+        if 'publisher_norm' not in b:
+            b['publisher_norm']=publication(b['feed'],b['publisher'],b['url'],'',aliases)[0]
+        if 'event_key' not in b:
+            b['products']=products(b['title'])
+            b['event_key']=event_key(b)
+        if 'title_key' not in b:
+            b['title_key']=title_key(b['title'],b['publisher'],b['publisher_norm'])
+        articles.append(b)
+
+    # Join equal events first, then exact normalized headlines across feeds.
+    parent=list(range(len(articles)))
+    def root(i):
+        while parent[i]!=i:
+            parent[i]=parent[parent[i]]
+            i=parent[i]
+        return i
+    for field in ('event_key','title_key'):
+        seen={}
+        for i,a in enumerate(articles):
+            key=a[field]
+            if key:
+                parent[root(i)]=root(seen.setdefault(key,i))
+    buckets=defaultdict(list)
+    for i,a in enumerate(articles):
+        buckets[root(i)].append(a)
+    return list(buckets.values())
+
+
+def summarize(bucket):
+    names={}
+    for a in bucket:
+        name=a['publisher_norm']
+        if name and name!='news.google.com':
+            names.setdefault(name.casefold(),name)
+    outlets=sorted(names.values(),key=str.casefold)
+    best=max(bucket,key=rank)
+    tags=sorted({tag for a in bucket for tag in a['tags']})
+    return dict(best,tags=tags,outlets=len(outlets),publishers=outlets)
+
+
+def shortlist(ordered):
+    # Reserve slots for scarce tags, sharing a slot when a story covers several tags.
+    counts=defaultdict(int)
+    for a in ordered:
+        for tag in a['tags']:
+            counts[tag]+=1
+    need={k:min(v,3) for k,v in counts.items()}
+    chosen=set()
+    while len(chosen)<40 and any(v>0 for v in need.values()):
+        def gain(i):
+            return sum(1+1/counts[t] for t in ordered[i]['tags'] if need[t]>0)
+        i=max((i for i in range(len(ordered)) if i not in chosen),key=gain)
+        chosen.add(i)
+        for tag in ordered[i]['tags']:
+            need[tag]-=1
+    for i in range(len(ordered)):
+        if len(chosen)>=40:
+            break
+        chosen.add(i)
+    return [ordered[i] for i in sorted(chosen)]
+
+
+def bullet(a):
+    title=html.escape(a['title']).replace('[','(').replace(']',')').replace('!','')
+    names=', '.join(re.sub(r'[^\w ./가-힣-]','',p) for p in a['publishers'])
+    return (f"- {a['id']} · {(a['feed_date'] or '날짜 미상')[:10]} · "
+            f"{a['outlets']}개 매체({names}) · {','.join(a['tags'])} · [{title}](<{a['url']}>)")
+
+
+def reading_list(folder,day,run,coverage,total,ordered):
+    compact=[dict(id=a['id'],title=a['title'],source=a['publisher'],date=a['feed_date'],
+                  tags=a['tags'],review=a['review'],event_key=a['event_key'],title_key=a['title_key'],
+                  outlets=a['outlets'],publishers=a['publishers']) for a in ordered]
+    write(folder/'headlines.jsonl',''.join(dump(a)+'\n' for a in compact))
+    lines=['# 공개 기사 검토 목록 · '+day,'',f'수집 {run} / 상태 {coverage} / 당일 누적 {total}건',
+           '',f'검토 대상 최대 40건 · 전체 {len(ordered)}개 묶음은 [headlines.jsonl](headlines.jsonl) 참조.',
+           '매체 수는 재인용 포함. 원문·발생일·공급 관계는 [기사 이력](news.jsonl)에서 별도 확인 필요.','']
+    lines.extend(map(bullet,shortlist(ordered)))
+    write(folder/'review.md','\n'.join(lines)+'\n')
+
+
 def record(out,results,now):
     m=Matcher()
     now=now.astimezone(KST).replace(microsecond=0)
@@ -315,34 +416,37 @@ def record(out,results,now):
             a=dict(publisher_norm=norm,domain=domain,id=key,version=version,previous=history.get(key,{}).get('version'),observed=run,
                    feed_date=date or None,feed=name,publisher=publisher,title=title,url=link,**tags)
             a['event_key']=event_key(a)
+            a['title_key']=title_key(title,publisher,norm)
             today.append(a);history[key]=a;seen.add((key,version))
             stat['added']+=1;added+=1
     # Chronological append order preserves corrections. Search links can repeat the same original claim.
-    write(folder/'news.jsonl',''.join(dump(a)+'\n' for a in today))
+    buckets=groups(today,aliases)
+    counts={}
+    ordered=[]
+    for bucket in buckets:
+        summary=summarize(bucket)
+        ordered.append(summary)
+        for a in bucket:
+            counts[a['id']]=summary['outlets']
+    for a in today[len(today)-added:]:
+        a['outlets']=counts[a['id']]
+    ordered.sort(key=rank,reverse=True)
+    # Preserve every previously published byte, including legacy field order.
+    news=folder/'news.jsonl'
+    folder.mkdir(parents=True,exist_ok=True)
+    with news.open('ab+') as stream:
+        if added and stream.tell():
+            stream.seek(-1,2)
+            if stream.read(1)!=b'\n':
+                stream.write(b'\n')
+        for a in today[len(today)-added:]:
+            stream.write((dump(a)+'\n').encode('utf8'))
     coverage='failed' if all(s['status']=='error' for s in stats.values()) else (
         'partial' if any(s['status'] in ('error','stale') for s in stats.values()) else 'ok')
     info=dict(schema=1,day=day,collected=run,coverage=coverage,new_this_run=added,
               day_records=len(today),sources=stats)
     write(folder/'status.json',json.dumps(info,ensure_ascii=False,indent=2)+'\n')
-    # One headline per publisher/date in the reading list for repeated titles.
-    unique={}; latest_ids={a['id']:a for a in today}
-    for a in latest_ids.values():
-        key=(a['publisher'].casefold(),a['title'].casefold(),(a['feed_date'] or '')[:10])
-        unique.setdefault(key,a)
-    def rank(a):
-        focused=bool(set(a['tags'])&{'iPhone','Mac','iPad'} or re.search('apple|애플|蘋果|苹果',a['title'],re.I))
-        recent=bool(a['feed_date'] and a['feed_date']>=(now-timedelta(days=2)).isoformat())
-        return (recent,a['review']==3,focused,a['review'],a['feed_date'] or '')
-    ordered=sorted(unique.values(),key=rank,reverse=True)
-    compact=[dict(id=a['id'],title=a['title'],source=a['publisher'],date=a['feed_date'],tags=a['tags'],review=a['review']) for a in ordered]
-    write(folder/'headlines.jsonl',''.join(dump(a)+'\n' for a in compact))
-    lines=['# 공개 기사 검토 목록 · '+day,'',f'수집 {run} / 상태 {coverage} / 당일 누적 {len(today)}건',
-           '','자동 분류한 검토 순서다. 원문, 사건 발생일, 실제 공급 관계는 별도 확인한다. 검색 재인용과 정정 전 기록이 포함될 수 있다.','']
-    lines.append(f'상위 40건 표시 · 전체 제목 {len(ordered)}건은 [headlines.jsonl](headlines.jsonl), 원본 링크와 정정 이력은 [news.jsonl](news.jsonl) 참조.\n')
-    for a in ordered[:40]:
-        title=html.escape(a['title']).replace('[','(').replace(']',')').replace('!','')
-        lines.append('- '+a['id']+' · '+(a['feed_date'] or '날짜 미상')[:10]+' · '+re.sub(r'[^\w .가-힣-]','',a['publisher'])+' · '+','.join(a['tags'])+' · ['+title+'](<'+a['url']+'>)')
-    write(folder/'review.md','\n'.join(lines)+'\n')
+    reading_list(folder,day,run,coverage,len(today),ordered)
     for f in sorted(out.glob('????-??-??/news.jsonl')):
         files={x.name:hashlib.sha256(x.read_bytes()).hexdigest() for x in f.parent.iterdir() if x.name in ('news.jsonl','status.json','review.md','headlines.jsonl')}
         index.append(dict(day=f.parent.name,sha256=files))

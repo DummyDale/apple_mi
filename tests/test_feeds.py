@@ -76,3 +76,24 @@ class Feeds(unittest.TestCase):
         second = self.collect(GOOD)
         self.assertGreater(second['collected'],first['collected'])
         self.assertEqual((second['new_this_run'],second['day_records']),(0,1))
+
+    def test_group_and_refresh(self):
+        first = ('LG엔솔 공장 재가동','https://one.example/a',NOW.isoformat(),'One','')
+        second = ('LG에너지솔루션 13곳 생산재개','https://two.example/a',NOW.isoformat(),'Two','')
+        self.collect(('x',[first],None))
+        original = (self.day/'news.jsonl').read_bytes()
+        self.collect(('x',[second],None))
+        self.assertTrue((self.day/'news.jsonl').read_bytes().startswith(original))
+        a,b = rows(self.day/'news.jsonl')
+        self.assertEqual(a['event_key'],b['event_key'])
+        self.assertNotEqual(a['title_key'],b['title_key'])
+        self.assertEqual([a['outlets'],b['outlets']],[1,2])
+        group, = rows(self.day/'headlines.jsonl')
+        self.assertEqual(group['publishers'],['One','Two'])
+
+    def test_title_and_quota(self):
+        from src.collect import title_key,shortlist
+        self.assertEqual(title_key('iPad! - Daily','Daily'),title_key('IPAD','Other'))
+        result = shortlist([dict(tags=['common'])]*50+[dict(tags=['rare'])]*4)
+        self.assertEqual(len(result),40)
+        self.assertEqual(sum('rare' in a['tags'] for a in result),3)
