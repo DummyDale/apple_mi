@@ -156,23 +156,32 @@ def record(out,results,now):
             history[a['id']]=a
             seen.add((a['id'],a['version']))
     today=list(rows(folder/'news.jsonl'))
+    allowed=json.loads((ROOT/'config/sources.json').read_text()).get('undated_ok',[])
     stats={}; added=0
     for name,items,err in results:
         latest=max((i[2] for i in items if i[2]<=run),default='')
         state='error' if err else 'undated' if not latest else 'ok'
         if latest and not err and name!='Sony Semiconductor' and (now-datetime.fromisoformat(latest)).days>7:state='stale'
         stat=stats[name]=dict(status=state,error=err,entries=len(items),latest=latest,added=0,rejected=0)
+        stat['note']=('날짜 미상 허용' if name in allowed else '날짜 확인 필요') if state=='undated' else ''
+        stat.update(filtered=0,duplicates=0,expired_items=0)
         for title,link,date,publisher,info in items:
             link=url(link)
             if not title or not link or date>run:
                 stat['rejected']+=1
                 continue
-            if date and (now-datetime.fromisoformat(date)).days>30:continue
+            if date and (now-datetime.fromisoformat(date)).days>30:
+                stat["expired_items"]+=1
+                continue
             tags=classify(name,title,info,m)
-            if not tags:continue
+            if not tags:
+                stat["filtered"]+=1
+                continue
             key=sha(link)[:20]
             version=sha(dump([title,date,publisher]))[:16]
-            if (key,version) in seen:continue
+            if (key,version) in seen:
+                stat["duplicates"]+=1
+                continue
             a=dict(id=key,version=version,previous=history.get(key,{}).get('version'),observed=run,
                    feed_date=date or None,feed=name,publisher=publisher,title=title,url=link,**tags)
             today.append(a);history[key]=a;seen.add((key,version))
@@ -180,7 +189,7 @@ def record(out,results,now):
     # Chronological append order preserves corrections. Search links can repeat the same original claim.
     write(folder/'news.jsonl',''.join(dump(a)+'\n' for a in today))
     coverage='failed' if all(s['status']=='error' for s in stats.values()) else (
-        'partial' if any(s['status']!='ok' for s in stats.values()) else 'ok')
+        'partial' if any(s['status'] in ('error','stale') for s in stats.values()) else 'ok')
     info=dict(schema=1,day=day,collected=run,coverage=coverage,new_this_run=added,
               day_records=len(today),sources=stats)
     write(folder/'status.json',json.dumps(info,ensure_ascii=False,indent=2)+'\n')

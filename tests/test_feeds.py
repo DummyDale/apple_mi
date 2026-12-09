@@ -1,0 +1,38 @@
+import json
+import tempfile
+import unittest
+from datetime import datetime
+from pathlib import Path
+from src.collect import KST, parse_feed, record, rows
+
+NOW = datetime(2026, 12, 9, 10, tzinfo=KST)
+ITEM = ('iPhone', 'https://example.org/item', NOW.isoformat(), 'Daily', '')
+GOOD = ('Daily', [ITEM], None)
+BAD = ('Unavailable', [], 'timeout')
+
+
+class Feeds(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.day = self.root/'2026-12-09'
+
+    def collect(self, *feeds):
+        return record(self.root, feeds, NOW)
+
+    def test_undated(self):
+        s = self.collect(GOOD, ('Nikkei Asia', [(*ITEM[:2], '', *ITEM[3:])], None))
+        self.assertEqual(s['coverage'], 'ok')
+        self.assertEqual(s['sources']['Nikkei Asia']['status'], 'undated')
+        self.assertTrue(s['sources']['Nikkei Asia']['note'])
+
+    def test_partial(self):
+        self.assertEqual(self.collect(GOOD, BAD)['coverage'], 'partial')
+
+    def test_failed(self):
+        self.assertEqual(self.collect(BAD)['coverage'], 'failed')
+
+    def test_date_namespace(self):
+        xml = b'<rss xmlns:dc="urn:dc"><item><dc:date>2026-12-07</dc:date></item></rss>'
+        self.assertTrue(next(parse_feed('Nikkei Asia', xml, ''))[2])

@@ -1,4 +1,5 @@
 {
+  "undated_ok": ["Nikkei Asia"],
   "feeds": {
     "Apple US": "https://www.apple.com/newsroom/rss-feed.rss",
     "MacRumors": "https://feeds.macrumors.com/MacRumors-All",
