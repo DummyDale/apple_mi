@@ -1,0 +1,43 @@
+domain_or_publisher,tier,note
+apple.com,A,공식
+sony-semicon.com,A,기업 공지
+investor.tsmc.com,A,기업 IR
+sec.gov,A,공시 분류 전용
+bis.gov,A,규제기관
+reuters.com,B,통신
+Reuters,B,통신
+bloomberg.com,B,경제
+Bloomberg,B,경제
+nikkei.com,B,경제
+Nikkei Asia,B,경제
+digitimes.com,B,산업
+DIGITIMES,B,산업
+thelec.net,B,산업
+thelec.kr,B,산업
+The Elec,B,산업
+etnews.com,B,산업
+ETNews,B,산업
+전자신문,B,산업
+macrumors.com,B,제품
+MacRumors,B,제품
+9to5mac.com,B,제품
+9to5Mac,B,제품
+appleinsider.com,B,제품
+AppleInsider,B,제품
+tomshardware.com,B,산업
+Tom's Hardware,B,산업
+udn.com,C,포털
+UDN,C,포털
+tradingview.com,D,재배포
+TradingView,D,재배포
+cryptobriefing.com,D,투자 재인용
+Crypto Briefing,D,투자 재인용
+BigGo Finance,D,집계
+247wallst.com,D,투자
+24/7 Wall St.,D,투자
+Speaks Media,D,재인용
+weibo.com,D,커뮤니티
+微博,D,커뮤니티
+MLQ.ai,D,요약
+شبكة تواصل الإخبارية,D,재인용 잠정 분류
+آي-فون إسلام,C,제품 매체 잠정 분류

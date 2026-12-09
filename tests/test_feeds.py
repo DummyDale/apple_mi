@@ -97,3 +97,13 @@ class Feeds(unittest.TestCase):
         result = shortlist([dict(tags=['common'])]*50+[dict(tags=['rare'])]*4)
         self.assertEqual(len(result),40)
         self.assertEqual(sum('rare' in a['tags'] for a in result),3)
+
+    def test_tiers(self):
+        domains = ['unknown.example','news.reuters.com','www.apple.com','tradingview.com','fakeapple.com']
+        items = [('iPhone Duo shortage','https://'+d+'/n','','Daily','') for d in domains]
+        self.collect(('x',items,None))
+        articles = list(rows(self.day/'news.jsonl'))
+        self.assertEqual([a['tier'] for a in articles],list('CBADC'))
+        self.assertEqual([a['review'] for a in articles],[3,3,3,1,3])
+        best, = rows(self.day/'headlines.jsonl')
+        self.assertEqual(best['id'],articles[2]['id'])

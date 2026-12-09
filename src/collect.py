@@ -276,6 +276,17 @@ def title_key(title,publisher,norm=''):
     return sha(re.sub(r'[\W_]+','',text) or text)[:20]
 
 
+def source_tier(domain,norm,tiers):
+    parts=domain.casefold().split('.')
+    for i in range(len(parts)-1):
+        key='.'.join(parts[i:])
+        if key in tiers:
+            return tiers[key]
+    # Official status requires a registered host.
+    fallback=tiers.get(norm.casefold(),'C')
+    return 'C' if fallback=='A' else fallback
+
+
 def rank(a):
     # Compare publication days first so source quality breaks same-day ties.
     date=a['feed_date'] or ''
@@ -387,6 +398,7 @@ def record(out,results,now):
     today=list(rows(folder/'news.jsonl'))
     allowed=json.loads((ROOT/'config/sources.json').read_text()).get('undated_ok',[])
     aliases={r['alias'].casefold():r['canonical'] for r in table('config/publishers.csv')}
+    tiers={r['domain_or_publisher'].casefold():r['tier'] for r in table('config/source_tiers.csv')}
     stats={}; added=0
     for name,items,err in results:
         latest=max((i[2] for i in items if i[2]<=run),default='')
@@ -415,6 +427,10 @@ def record(out,results,now):
             norm,domain=publication(name,publisher,link,origin[0] if origin else '',aliases)
             a=dict(publisher_norm=norm,domain=domain,id=key,version=version,previous=history.get(key,{}).get('version'),observed=run,
                    feed_date=date or None,feed=name,publisher=publisher,title=title,url=link,**tags)
+            a['tier']=source_tier(domain,norm,tiers)
+            if a['tier']=='D':
+                a['review']=1
+                a['review_reason'].append('tier:D')
             a['event_key']=event_key(a)
             a['title_key']=title_key(title,publisher,norm)
             today.append(a);history[key]=a;seen.add((key,version))
