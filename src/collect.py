@@ -55,7 +55,36 @@ def parse_feed(name,raw,base):
         day=next((i.findtext(k) for k in ('published','pubDate','date','updated') if i.findtext(k)),'')
         # Feed descriptions are used in memory for matching only.
         info=clean(i.findtext('description') or i.findtext('summary') or i.findtext('content'))
-        yield title,link,stamp(day,KST if name=='The Elec' else timezone.utc),clean(i.findtext('source')) or name,info
+        source=i.find('source')
+        origin=host(source.get('url','')) if source is not None else ''
+        yield (title,link,stamp(day,KST if name=='The Elec' else timezone.utc),
+               clean(i.findtext('source')) or name,info,origin)
+
+def host(link):
+    try:
+        parts=urlsplit(link)
+        if parts.scheme in ('http','https') and parts.hostname and not parts.username:
+            return parts.hostname.lower().rstrip('.')
+    except ValueError:
+        pass
+    return ''
+
+def is_address(value):
+    return bool(re.search(r'^https?://|[.](?:jpe?g|png|webp|gif)$',value,re.I))
+
+def publication(name,raw,link,origin,aliases):
+    search=name.startswith('Search/') or host(link)=='news.google.com'
+    domain=(origin or '') if search else host(link)
+    value=raw.strip()
+    if is_address(value) or not value or value.startswith('Search/'):
+        home=host(value) and urlsplit(value).path in ('','/')
+        value=host(value) if home else (domain or host(link)) if search else name
+        if home and not domain:
+            domain=value
+    if is_address(value):
+        value=domain or host(link)
+    return aliases.get(value.casefold(),value),domain
+
 
 def pattern(words):
     return re.compile('|'.join(r'(?<![a-z0-9])'+re.escape(w)+r'(?![a-z0-9])' if w.isascii()
@@ -157,6 +186,7 @@ def record(out,results,now):
             seen.add((a['id'],a['version']))
     today=list(rows(folder/'news.jsonl'))
     allowed=json.loads((ROOT/'config/sources.json').read_text()).get('undated_ok',[])
+    aliases={r['alias'].casefold():r['canonical'] for r in table('config/publishers.csv')}
     stats={}; added=0
     for name,items,err in results:
         latest=max((i[2] for i in items if i[2]<=run),default='')
@@ -165,7 +195,7 @@ def record(out,results,now):
         stat=stats[name]=dict(status=state,error=err,entries=len(items),latest=latest,added=0,rejected=0)
         stat['note']=('날짜 미상 허용' if name in allowed else '날짜 확인 필요') if state=='undated' else ''
         stat.update(filtered=0,duplicates=0,expired_items=0)
-        for title,link,date,publisher,info in items:
+        for title,link,date,publisher,info,*origin in items:
             link=url(link)
             if not title or not link or date>run:
                 stat['rejected']+=1
@@ -182,7 +212,8 @@ def record(out,results,now):
             if (key,version) in seen:
                 stat["duplicates"]+=1
                 continue
-            a=dict(id=key,version=version,previous=history.get(key,{}).get('version'),observed=run,
+            norm,domain=publication(name,publisher,link,origin[0] if origin else '',aliases)
+            a=dict(publisher_norm=norm,domain=domain,id=key,version=version,previous=history.get(key,{}).get('version'),observed=run,
                    feed_date=date or None,feed=name,publisher=publisher,title=title,url=link,**tags)
             today.append(a);history[key]=a;seen.add((key,version))
             stat['added']+=1;added+=1

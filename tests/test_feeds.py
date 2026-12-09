@@ -36,3 +36,16 @@ class Feeds(unittest.TestCase):
     def test_date_namespace(self):
         xml = b'<rss xmlns:dc="urn:dc"><item><dc:date>2026-12-07</dc:date></item></rss>'
         self.assertTrue(next(parse_feed('Nikkei Asia', xml, ''))[2])
+
+    def test_publications(self):
+        xml = b'<rss><item><title>iPad</title><link>https://news.google.com/a</link><source url="https://paper.example">24/7 Wall St.</source></item></rss>'
+        self.collect(('Search/A', list(parse_feed('Search/A', xml, '')), None),
+                     ("Tom's Hardware", [(*ITEM[:3], 'https://cdn.example/a.jpg', '')], None),
+                     ('Search/B', [('iPad', 'https://news.google.com/b', '', 'https://paper.example/', ''),
+                                   ('iPad', 'https://news.google.com/c', '', '디일렉', '')], None))
+        a, b, c, d = rows(self.day/'news.jsonl')
+        self.assertEqual((a['publisher_norm'], a['domain']), ('24/7 Wall St.', 'paper.example'))
+        self.assertEqual((b['publisher_norm'], b['domain']), ("Tom's Hardware", 'example.org'))
+        self.assertTrue(b['publisher'].endswith('.jpg'))
+        self.assertEqual(c['publisher_norm'], 'paper.example')
+        self.assertEqual(d['publisher_norm'], 'The Elec')
