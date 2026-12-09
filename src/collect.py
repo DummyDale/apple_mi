@@ -129,17 +129,108 @@ TOPICS={
  'PC·태블릿':r'\bpc[s]?\b|laptop|notebook|tablet|copilot\+|태블릿|노트북',
  'IB·조사기관':r'j\.?p\.? ?morgan|morgan stanley|counterpoint|omdia|\bidc\b|goldman sachs|barclays|\bubs\b'
 }
+RESTORE=r'resum(?:e[ds]?|ing|ption)|restart|재가동|생산\s*재개|복구|復工'
+TOPICS['공급차질']=RESTORE+'|'+TOPICS['공급차질']+r'|셧다운|생산\s*중단|공장\s*중단|리콜|停产|停電'
+TOPICS['IB·조사기관']+=r'|\bkuo\b|郭明錤|jeff pu|gurman|canalys|gartner|trendforce|digitimes research|cinno|\bcirp\b'
+TOPICS.update({
+ '메모리·부품가격':r'^(?=.*(?:dram|nand|hbm|lpddr|memory|메모리|メモリ|記憶體|存储|存儲))(?=.*(?:price|cost|shortage|supply|가격|부족|공급|価格|不足|供給|價格|价格|供应|供應|短缺))',
+ '관세·규제':r'tariff|section\s*232|export controls?|antitrust|\bdma\b|lawsuit|\bsues\b|관세|소송|수출규제|關稅|关税|関税',
+ '실적·가이던스':r'earnings|guidance|10-Q|quarterly results|revenue|실적|매출|가이던스|财报|財報|營收',
+ '소비자·품질':r'complaint|defect|\bissues?\b|problem|repair|crack|flicker|overheat|battery drain|recall|\breviews?\b|불만|결함|수리|발열|깨짐|깜박|깜빡|리콜|후기|投诉|故障|发热|维修|召回|评测',
+ '출시·단종':r'launch|unveil|announc|release date|pre[ -]?order|discontinu|end of sales?|phas(?:e[ds]?|ing)[ -]out|\bexits?\b|출시|공개|단종|판매\s*중단|철수|发布|停产|停售|発売',
+ '서비스·콘텐츠':r'apple\s*tv|\bmusic\b|\barcade\b|\bpodcasts?\b|app store awards?|fitness\+|\bf1\b|formula 1|\(red\)',
+})
+AMBIGUOUS=pattern(['Phoenix','Austin','Peoria','피오리아','Harrodsburg','해로즈버그'])
+PRODUCT=re.compile(
+    r'(?<![a-z0-9])(?:(iphone|아이폰|アイフォン)\s*(\d{1,2}e?)?\s*(pro\s*max|pro|air|duo|fold|plus|mini|프로\s*맥스|프로|듀오|폴드|에어)?'
+    r'|(macbook|맥북|ipad|아이패드)\s*(air|pro|mini|에어|프로|미니)?'
+    r'|(imac|아이맥|mac\s*mini|맥\s*미니|mac\s*studio|맥\s*스튜디오)'
+    r'|((?:M[1-9]|A[12]\d))(?!\.\d)\s*(pro|max|ultra|bionic)?)(?![a-z0-9])',re.I)
+LABELS=dict(zip('iphone 아이폰 アイフォン macbook 맥북 ipad 아이패드 imac 아이맥 macmini 맥미니 macstudio 맥스튜디오 프로맥스 프로 듀오 폴드 에어 미니 promax'.split(),
+                ['iPhone']*3+['MacBook']*2+['iPad']*2+['iMac']*2+['Mac mini']*2+['Mac Studio']*2+
+                ['Pro Max','Pro','Duo','Fold','Air','mini','Pro Max']))
+
+def products(text):
+    result=[]
+    for hit in PRODUCT.finditer(text):
+        parts=[re.sub(r'\s+','',v).lower() for v in hit.groups() if v]
+        if (re.fullmatch(r'm\d',parts[0]) and re.search(r'地震|震度|magnitude|earthquake',text,re.I)
+                and not re.search(r'apple|macbook|ipad|chip|チップ',text,re.I)):
+            continue
+        label=' '.join(LABELS.get(v,v if v=='mini' else v.capitalize()) for v in parts)
+        if label not in result:
+            result.append(label)
+    return result
+
+VALUE=r'[$€£¥₩]?\d+(?:,\d{3})*(?:\.\d+)?(?:\s*(?:조|억|만|천|million|billion|bn|[kmb](?![a-z])))?'
+NUMBER=re.compile(r'(?<![a-z0-9])[-+]?'+VALUE+r'(?:\s*[~～–-]\s*'+VALUE+r')?(?:\s*(?:%p?|대|곳|개|원|달러|엔|위안|units|GB|TB|nm|台|円|%))?',re.I)
+
+def topic_tags(text):
+    return [k for k,p in TOPICS.items() if re.search(p,text,re.I)]
+
+def event_key(article):
+    title=article['title']
+    tags=topic_tags(title)
+    category=next((t for t in ('공급차질','소비자·품질','실적·가이던스','관세·규제',
+                              '메모리·부품가격','출시·단종','판매·생산','투자·조달','가격·판촉')
+                   if t in tags),'')
+    if category=='공급차질':
+        category+='-복구' if re.search(RESTORE,title,re.I) else '-차질'
+    named=[r.partition(':')[2] for r in article.get('review_reason',[]) if r.startswith('company:')]
+    candidates=products(title)+named+article.get('facilities',[])+article['companies']+article.get('products',[])
+    day=(article['feed_date'] or article['observed'])[:10]
+    # Without an actor or a specific topic, preserve separate headlines.
+    if not candidates or not category:
+        return 'title/'+sha(title.casefold())[:20]+'/'+day
+    return '/'.join((candidates[0],category,day))
+
 def classify(name,title,info,m):
     s=title+' '+info
+    models=products(title)
     firms,areas=m.match(s)
-    facilities = sorted(key for key, pattern in m.facilities.items() if pattern.search(s))
-    tags=[k for k,p in TOPICS.items() if re.search(p,s,re.I)]
-    core=bool(re.search(r'apple\b|애플|蘋果|苹果|アイフォン',s,re.I) or set(tags)&{'iPhone','Mac','iPad'})
-    if not (core or firms or facilities or 'PC·태블릿' in tags or (areas and '공급차질' in tags)
-            or name in ('Sony Semiconductor','Apple US')):return
-    risk='공급차질' in tags and bool(core or firms or areas or facilities)
-    score=3 if risk else 2 if (set(tags)&{'판매·생산','투자·조달','IB·조사기관'}) else 1
-    return dict(companies=firms,regions=areas,facilities=facilities,tags=tags,review=score)
+    named,_=m.match(title)
+    def matched_sites(text,companies):
+        # A city alias cannot establish its own industrial context.
+        unambiguous=AMBIGUOUS.sub(' ',text)
+        return sorted(k for k,p in m.facilities.items() if p.search(unambiguous) or
+                      (k=='amkor-peoria' and any(c.startswith('Amkor') for c in companies)
+                       and p.search(text)) or
+                      (k=='corning-harrodsburg' and any(c.startswith('Corning') for c in companies)
+                       and p.search(text)))
+    sites=matched_sites(s,firms)
+    named_sites=matched_sites(title,named)
+    if not (firms or sites or products(s)):
+        _,areas=m.match(AMBIGUOUS.sub(' ',s))
+    tags=topic_tags(s)
+    headline=topic_tags(title)
+    core=bool(re.search(r'apple\b|애플|蘋果|苹果|アイフォン',s,re.I) or
+              set(tags)&{'iPhone','Mac','iPad'} or products(s))
+    content=('서비스·콘텐츠' in tags and not (models or named or named_sites or
+             set(headline)&{'공급차질','관세·규제','실적·가이던스','메모리·부품가격','소비자·품질','PC·태블릿'}))
+    if content and name!='Apple US':
+        return
+    if not (core or firms or sites or 'PC·태블릿' in tags or (areas and '공급차질' in tags)
+            or name in ('Sony Semiconductor','Apple US')):
+        return
+    reasons=(['company:'+x for x in named]+['facility:'+x for x in named_sites]+
+             ['product:'+x for x in models])
+    risk=re.search(TOPICS['공급차질'],title,re.I)
+    evidence=bool(reasons)
+    if risk:
+        reasons.append('kw:'+risk.group()+'(title)')
+    elif match:=re.search(TOPICS['공급차질'],info,re.I):
+        reasons.append('kw:'+match.group()+'(description)')
+    important=set(TOPICS)-{'iPhone','Mac','iPad','서비스·콘텐츠','제품·서비스','PC·태블릿','가격·판촉'}
+    score=3 if risk and evidence else 2 if important.intersection(headline) or (
+        evidence and '공급차질' in tags) else 1
+    if content:
+        score=1
+        reasons.append('서비스·콘텐츠')
+    reasons.extend('tag:'+x for x in headline if x in important)
+    return dict(companies=firms,regions=areas,facilities=sites,tags=tags,review=score,
+                review_reason=reasons,products=list(dict.fromkeys(models+products(info))),
+                numbers=[{'text':x.group()} for x in NUMBER.finditer(title)])
+
 def sources():
     cfg=json.loads((ROOT/'config/sources.json').read_text())
     feeds=cfg['feeds'].copy()
@@ -215,6 +306,7 @@ def record(out,results,now):
             norm,domain=publication(name,publisher,link,origin[0] if origin else '',aliases)
             a=dict(publisher_norm=norm,domain=domain,id=key,version=version,previous=history.get(key,{}).get('version'),observed=run,
                    feed_date=date or None,feed=name,publisher=publisher,title=title,url=link,**tags)
+            a['event_key']=event_key(a)
             today.append(a);history[key]=a;seen.add((key,version))
             stat['added']+=1;added+=1
     # Chronological append order preserves corrections. Search links can repeat the same original claim.

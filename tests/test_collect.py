@@ -10,7 +10,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(r['companies'],[])
         self.assertIn('Kumamoto',r['regions'])
         self.assertIn('Sony Corporation',m.by_region['Kumamoto'])
-        self.assertEqual(r['review'],3)
+        self.assertLessEqual(r['review'],2)
         self.assertIn('Hon Hai',classify('local','鴻海訂單','',m)['companies'][0])
     def test_verified_facility_alias(self):
         article = classify('local', '合志市で停電', '', Matcher())
