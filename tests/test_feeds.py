@@ -107,3 +107,25 @@ class Feeds(unittest.TestCase):
         self.assertEqual([a['review'] for a in articles],[3,3,3,1,3])
         best, = rows(self.day/'headlines.jsonl')
         self.assertEqual(best['id'],articles[2]['id'])
+
+    def test_alert_conditions(self):
+        from src.collect import alert_reasons
+        base = dict(review=3,tier='B',outlets=1,products=['iPad'],companies=[],facilities=[])
+        for changes, expected in [
+            ({},True), ({'tier':'A'},True), ({'review':2},False),
+            ({'tier':'C'},False), ({'tier':'C','outlets':2},True),
+            ({'products':[]},False), ({'products':[],'companies':['Other']},False),
+            ({'products':[],'companies':['Core']},True),
+            ({'products':[],'facilities':['site']},True),
+        ]:
+            self.assertEqual(bool(alert_reasons(dict(base,**changes),{'Core'})),expected)
+
+    def test_alert_group(self):
+        items = [('LG엔솔 공장 재가동','https://example.org/'+p,'',p,'') for p in ('One','Two')]
+        self.collect(('x',items,None))
+        for a in rows(self.day/'news.jsonl'):
+            self.assertIs(a['alert'],True)
+            self.assertIn('outlets:2',a['alert_reason'])
+        review = (self.day/'review.md').read_text()
+        self.assertIn('긴급 후보 1건',review)
+        self.assertEqual(review.count('LG엔솔 공장 재가동'),1)

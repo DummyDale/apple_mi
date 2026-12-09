@@ -92,6 +92,7 @@ def pattern(words):
 class Matcher:
     def __init__(self):
         self.by_region=defaultdict(set)
+        self.core=set()
         names=set()
         for row in table('reference/suppliers.csv')+table('reference/updates.csv'):
             names.add(row['supplier'])
@@ -103,6 +104,7 @@ class Matcher:
                 self.terms[n].append(short)
         for row in table('config/aliases.csv'):
             key=next((n for n in sorted(names) if n.startswith(row['prefix'])),row['prefix'])
+            self.core.add(key)
             self.terms.setdefault(key,[]).extend(row['aliases'].split('|'))
         regions={k:[k] for k in self.by_region}
         for row in table('config/regions.csv'):
@@ -327,16 +329,35 @@ def groups(today,aliases):
     return list(buckets.values())
 
 
-def summarize(bucket):
+def alert_reasons(a,core):
+    if a['review']!=3 or not (a.get('tier') in ('A','B') or a['outlets']>=2):
+        return []
+    matches=(['product:'+x for x in a.get('products',[])]+
+             ['facility:'+x for x in a.get('facilities',[])]+
+             ['company:'+x for x in a['companies'] if x in core])
+    if not matches:
+        return []
+    evidence=['review:3']
+    if a.get('tier') in ('A','B'):
+        evidence.append('tier:'+a['tier'])
+    if a['outlets']>=2:
+        evidence.append('outlets:'+str(a['outlets']))
+    return evidence+matches
+
+
+def summarize(bucket,core):
     names={}
     for a in bucket:
         name=a['publisher_norm']
         if name and name!='news.google.com':
             names.setdefault(name.casefold(),name)
     outlets=sorted(names.values(),key=str.casefold)
-    best=max(bucket,key=rank)
+    for a in bucket:
+        a['outlets']=len(outlets)
+    candidates=[a for a in bucket if 'tier' in a and alert_reasons(a,core)]
+    best=max(candidates or bucket,key=rank)
     tags=sorted({tag for a in bucket for tag in a['tags']})
-    return dict(best,tags=tags,outlets=len(outlets),publishers=outlets)
+    return dict(best,tags=tags,outlets=len(outlets),publishers=outlets,alert=bool(candidates))
 
 
 def shortlist(ordered):
@@ -376,7 +397,9 @@ def reading_list(folder,day,run,coverage,total,ordered):
     lines=['# 공개 기사 검토 목록 · '+day,'',f'수집 {run} / 상태 {coverage} / 당일 누적 {total}건',
            '',f'검토 대상 최대 40건 · 전체 {len(ordered)}개 묶음은 [headlines.jsonl](headlines.jsonl) 참조.',
            '매체 수는 재인용 포함. 원문·발생일·공급 관계는 [기사 이력](news.jsonl)에서 별도 확인 필요.','']
-    lines.extend(map(bullet,shortlist(ordered)))
+    alerts=[a for a in ordered if a['alert']]
+    lines[2:2]=[f'## 긴급 후보 {len(alerts)}건','',*map(bullet,alerts),'','## 일반 검토','']
+    lines.extend(bullet(a) for a in shortlist(ordered) if not a['alert'])
     write(folder/'review.md','\n'.join(lines)+'\n')
 
 
@@ -440,12 +463,14 @@ def record(out,results,now):
     counts={}
     ordered=[]
     for bucket in buckets:
-        summary=summarize(bucket)
+        summary=summarize(bucket,m.core)
         ordered.append(summary)
         for a in bucket:
             counts[a['id']]=summary['outlets']
     for a in today[len(today)-added:]:
         a['outlets']=counts[a['id']]
+        a['alert_reason']=alert_reasons(a,m.core)
+        a['alert']=bool(a['alert_reason'])
     ordered.sort(key=rank,reverse=True)
     # Preserve every previously published byte, including legacy field order.
     news=folder/'news.jsonl'
