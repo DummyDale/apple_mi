@@ -1,5 +1,7 @@
 {
-  "undated_ok": ["Nikkei Asia"],
+  "undated_ok": [
+    "Nikkei Asia"
+  ],
   "feeds": {
     "Apple US": "https://www.apple.com/newsroom/rss-feed.rss",
     "MacRumors": "https://feeds.macrumors.com/MacRumors-All",
@@ -11,20 +13,10 @@
     "Sony Semiconductor": "https://www.sony-semicon.com/en/news/index.html"
   },
   "search": {
-    "Sales": [
-      "en-US",
-      "US",
-      "(iPhone OR iPad OR MacBook) (shipments OR sell-through OR production OR orders OR JPMorgan OR Counterpoint)"
-    ],
     "Suppliers": [
       "en-US",
       "US",
       "(Foxconn OR Luxshare OR Pegatron OR Quanta OR Tata Electronics) (production OR factory OR orders OR investment)"
-    ],
-    "Chips": [
-      "en-US",
-      "US",
-      "(TSMC OR Amkor OR Broadcom OR Qualcomm OR Micron OR Kioxia) (fab OR packaging OR Apple OR capacity)"
     ],
     "Japan": [
       "ja",
@@ -80,6 +72,54 @@
       "ko",
       "KR",
       "(\"LG에너지솔루션\" OR LG엔솔) (공장 OR 중단 OR 재가동 OR 생산재개)"
+    ],
+    "Sales iPhone": [
+      "en-US",
+      "US",
+      "iPhone (\"unit shipments\" OR \"sell-through\" OR \"production cuts\" OR \"build orders\" OR \"shipment forecast\" OR Counterpoint)"
+    ],
+    "Sales iPad": [
+      "en-US",
+      "US",
+      "iPad (\"unit shipments\" OR \"sell-through\" OR \"production cuts\" OR \"build orders\" OR \"shipment forecast\" OR Counterpoint)"
+    ],
+    "Sales Mac": [
+      "en-US",
+      "US",
+      "(MacBook OR iMac OR \"Mac mini\" OR \"Mac Studio\") (\"unit shipments\" OR \"sell-through\" OR \"production cuts\" OR \"build orders\" OR \"shipment forecast\" OR Counterpoint)"
+    ],
+    "Chips Foundry": [
+      "en-US",
+      "US",
+      "(TSMC OR Amkor OR \"ASE Technology\") (\"Apple silicon\" OR \"advanced packaging\" OR \"wafer capacity\")"
+    ],
+    "Chips Memory": [
+      "en-US",
+      "US",
+      "(Micron OR Kioxia OR \"SK hynix\" OR \"Samsung Electronics\") (LPDDR OR \"NAND prices\" OR \"Apple memory\")"
+    ],
+    "Chips Wireless": [
+      "en-US",
+      "US",
+      "(Broadcom OR Qualcomm) (\"Apple modem\" OR \"iPhone modem\" OR \"Apple Wi-Fi\")"
+    ],
+    "Consumer EN": [
+      "en-US",
+      "US",
+      "(iPhone OR MacBook OR iPad) (complaints OR defect OR recall OR flicker OR \"repair problems\" OR \"owner review\")"
+    ],
+    "Consumer KO": [
+      "ko",
+      "KR",
+      "(아이폰 OR 맥북 OR 아이패드) (불만 OR 결함 OR 리콜 OR 발열 OR 수리 OR 후기)"
+    ],
+    "Consumer ZH": [
+      "zh-CN",
+      "CN",
+      "(iPhone OR MacBook OR iPad) (投诉 OR 故障 OR 召回 OR 发热 OR 维修 OR 评测)"
     ]
+  },
+  "search_expires": {
+    "Battery": "2026-12-31"
   }
 }

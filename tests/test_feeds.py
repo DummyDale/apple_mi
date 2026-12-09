@@ -49,3 +49,12 @@ class Feeds(unittest.TestCase):
         self.assertTrue(b['publisher'].endswith('.jpg'))
         self.assertEqual(c['publisher_norm'], 'paper.example')
         self.assertEqual(d['publisher_norm'], 'The Elec')
+
+    def test_queries(self):
+        from src.collect import ROOT, sources
+        cfg = json.loads((ROOT/'config/sources.json').read_text())
+        self.assertTrue(all(isinstance(v,list) and len(v)==3 for v in cfg['search'].values()))
+        self.assertIn('Search/Battery', sources('2026-12-31'))
+        self.assertNotIn('Search/Battery', sources('2027-01-01'))
+        self.assertTrue(self.collect(('x',[ITEM]*100,None))['sources']['x']['saturated'])
+        self.assertFalse(self.collect(GOOD)['sources']['Daily']['saturated'])

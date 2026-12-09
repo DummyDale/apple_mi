@@ -231,10 +231,13 @@ def classify(name,title,info,m):
                 review_reason=reasons,products=list(dict.fromkeys(models+products(info))),
                 numbers=[{'text':x.group()} for x in NUMBER.finditer(title)])
 
-def sources():
+def sources(day=None):
+    day=day or datetime.now(KST).date().isoformat()
     cfg=json.loads((ROOT/'config/sources.json').read_text())
     feeds=cfg['feeds'].copy()
     for name,(lang,country,query) in cfg['search'].items():
+        if day>cfg.get('search_expires',{}).get(name,'9999-12-31'):
+            continue
         feeds['Search/'+name]='https://news.google.com/rss/search?'+urlencode(
          dict(q=query+' when:7d',hl=lang,gl=country,ceid=country+':'+lang.split('-')[0]))
     return feeds
@@ -283,7 +286,7 @@ def record(out,results,now):
         latest=max((i[2] for i in items if i[2]<=run),default='')
         state='error' if err else 'undated' if not latest else 'ok'
         if latest and not err and name!='Sony Semiconductor' and (now-datetime.fromisoformat(latest)).days>7:state='stale'
-        stat=stats[name]=dict(status=state,error=err,entries=len(items),latest=latest,added=0,rejected=0)
+        stat=stats[name]=dict(status=state,error=err,entries=len(items),saturated=len(items)>=100,latest=latest,added=0,rejected=0)
         stat['note']=('날짜 미상 허용' if name in allowed else '날짜 확인 필요') if state=='undated' else ''
         stat.update(filtered=0,duplicates=0,expired_items=0)
         for title,link,date,publisher,info,*origin in items:
