@@ -58,3 +58,21 @@ class Feeds(unittest.TestCase):
         self.assertNotIn('Search/Battery', sources('2027-01-01'))
         self.assertTrue(self.collect(('x',[ITEM]*100,None))['sources']['x']['saturated'])
         self.assertFalse(self.collect(GOOD)['sources']['Daily']['saturated'])
+
+    def test_schedule(self):
+        from src.status import should_collect
+        from src.collect import ROOT
+        workflow = (ROOT/'.github/workflows/daily.yml').read_text()
+        for cron in ('17 21 * * *','47 1 * * *'):
+            self.assertIn(cron, workflow)
+        self.assertTrue(should_collect(self.root,self.day.name,'schedule'))
+        for feeds, expected in [([GOOD],False), ([GOOD,BAD],False), ([BAD],True)]:
+            self.collect(*feeds)
+            self.assertEqual(should_collect(self.root,self.day.name,'schedule'),expected)
+            self.assertTrue(should_collect(self.root,self.day.name,'workflow_dispatch'))
+
+    def test_repeat(self):
+        first = self.collect(GOOD)
+        second = self.collect(GOOD)
+        self.assertGreater(second['collected'],first['collected'])
+        self.assertEqual((second['new_this_run'],second['day_records']),(0,1))

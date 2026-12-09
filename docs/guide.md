@@ -44,3 +44,8 @@ python src/status.py
 - India 수신 1/2/1건, Vietnam 5/3/4건. 양쪽 모두 신규 0건. 비교 후보만 제시하며 현재 검색 유지.
   - India 후보 · ("Tata Electronics" OR Foxconn OR Pegatron) (iPhone OR assembly OR shutdown OR ramp)
   - Vietnam 후보 · ("LG Innotek" OR Foxconn OR Luxshare) ("nhà máy" OR "sản xuất" OR "mất điện" OR Apple)
+
+## 예약과 재수집
+
+- 한국시간 06시 17분 기본, 10시 47분 보완. 두 예약 모두 오늘 상태가 없거나 failed일 때만 수집. 실제 시작은 대기열에 따라 지연 가능.
+- 수동 실행은 항상 수집. 같은 날 재실행 시 기존 판본 보존, 수집 시각 갱신. partial은 수동 확인 대상.

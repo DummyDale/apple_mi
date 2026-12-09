@@ -270,9 +270,14 @@ def rows(path):
 
 def record(out,results,now):
     m=Matcher()
+    now=now.astimezone(KST).replace(microsecond=0)
     day=now.date().isoformat()
-    run=now.isoformat(timespec='seconds')
     folder=out/day
+    prior=folder/'status.json'
+    if prior.exists():
+        previous=datetime.fromisoformat(json.loads(prior.read_text())['collected'])
+        now=max(now,previous.astimezone(KST).replace(microsecond=0)+timedelta(seconds=1))
+    run=now.isoformat(timespec='seconds')
     history={}; seen=set(); index=[]
     for f in sorted(out.glob('????-??-??/news.jsonl')):
         for a in rows(f):

@@ -1,7 +1,8 @@
 name: Daily public news
 on:
   schedule:
-    - cron: '35 21 * * *' # 06:35 Asia/Seoul the next day
+    - cron: '17 21 * * *' # 06:17 KST
+    - cron: '47 1 * * *' # 10:47 KST recovery
   workflow_dispatch:
   push:
     branches: [main]
@@ -21,17 +22,17 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+      - name: Check collection date
+        id: gate
+        run: python3 src/status.py --due "$GITHUB_EVENT_NAME" >> "$GITHUB_OUTPUT"
       - name: Test
+        if: steps.gate.outputs.due == 'true'
         run: python3 -m unittest discover -s tests -v
       - name: Collect public feeds
-        run: |
-          today=$(TZ=Asia/Seoul date +%F)
-          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] && [ -f "exports/$today/status.json" ] && python3 src/status.py; then
-            echo "Already collected $today. Use manual dispatch for a refresh."
-          else
-            python3 src/collect.py
-          fi
+        if: steps.gate.outputs.due == 'true'
+        run: python3 src/collect.py
       - name: Save new records
+        if: steps.gate.outputs.due == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -47,4 +48,5 @@ jobs:
           done
           exit 1
       - name: Flag incomplete coverage
+        if: steps.gate.outputs.due == 'true'
         run: python3 src/status.py
