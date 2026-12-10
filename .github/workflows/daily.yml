@@ -8,6 +8,7 @@ on:
     paths: ['config/initial-run.txt']
 permissions:
   contents: write
+   issues: write
 concurrency:
   group: public-feed-main
   cancel-in-progress: false
