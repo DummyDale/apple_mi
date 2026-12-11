@@ -10,6 +10,11 @@ from urllib.parse import urlencode, urlsplit, urlunsplit, parse_qsl, urljoin
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
+if __package__:
+    from .signals import PROMO, signals
+else:
+    from signals import PROMO, signals
+
 ROOT=Path(__file__).resolve().parents[1]
 KST=timezone(timedelta(hours=9))
 LIMIT=5_000_000
@@ -106,11 +111,14 @@ def classify(name,title,info,m):
     facilities = sorted(key for key, pattern in m.facilities.items() if pattern.search(s))
     tags=[k for k,p in TOPICS.items() if re.search(p,s,re.I)]
     core=bool(re.search(r'apple\b|애플|蘋果|苹果|アイフォン',s,re.I) or set(tags)&{'iPhone','Mac','iPad'})
-    if not (core or firms or facilities or 'PC·태블릿' in tags or (areas and '공급차질' in tags)
+    labels = signals(title, info, official=name == 'Apple US')
+    if not (core or 'services' in labels['product'] or firms or facilities or 'PC·태블릿' in tags or (areas and '공급차질' in tags)
             or name in ('Sony Semiconductor','Apple US')):return
     risk='공급차질' in tags and bool(core or firms or areas or facilities)
     score=3 if risk else 2 if (set(tags)&{'판매·생산','투자·조달','IB·조사기관'}) else 1
-    return dict(companies=firms,regions=areas,facilities=facilities,tags=tags,review=score)
+    if 'services' in labels['product'] and PROMO.search(title):
+        score = 1
+    return dict(**labels, companies=firms,regions=areas,facilities=facilities,tags=tags,review=score)
 def sources():
     cfg=json.loads((ROOT/'config/sources.json').read_text())
     feeds=cfg['feeds'].copy()
@@ -192,7 +200,11 @@ def record(out,results,now):
     def rank(a):
         focused=bool(set(a['tags'])&{'iPhone','Mac','iPad'} or re.search('apple|애플|蘋果|苹果',a['title'],re.I))
         recent=bool(a['feed_date'] and a['feed_date']>=(now-timedelta(days=2)).isoformat())
-        return (recent,a['review']==3,focused,a['review'],a['feed_date'] or '')
+        axis = a.get('axis')
+        if axis is None:
+            axis = signals(a['title'], '')['axis']
+        priority = {'strategy': 3, 'market': 2, 'vendor': 1, 'other': 0}
+        return (recent, priority[axis], focused, a['review'], a['feed_date'] or '')
     ordered=sorted(unique.values(),key=rank,reverse=True)
     compact=[dict(id=a['id'],title=a['title'],source=a['publisher'],date=a['feed_date'],tags=a['tags'],review=a['review']) for a in ordered]
     write(folder/'headlines.jsonl',''.join(dump(a)+'\n' for a in compact))
