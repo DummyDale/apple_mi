@@ -14,3 +14,9 @@ class Report(unittest.TestCase):
     def test_missing_links_and_listing(self):
         sample = '- 기사 ID\n| 시장 | [보도] [매체](https://example.org/archive/2026/12/) |\n### 수집 현황\n- 상세'
         self.assertEqual([n for n, _ in warnings(sample)], [1, 1, 2])
+
+    def test_labelled_relay(self):
+        item = '- 항목 [보도] [수집 링크](https://news.google.com/rss/articles/abc)'
+        self.assertTrue(list(warnings(item)))
+        self.assertFalse(list(warnings(item+' [원문 미확인]')))
+        self.assertTrue(list(warnings(item.replace('rss/articles/abc','')+' [원문 미확인]')))
