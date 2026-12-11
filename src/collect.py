@@ -128,17 +128,24 @@ def classify(name,title,info,m):
     tags=[k for k,p in TOPICS.items() if re.search(p,s,re.I)]
     core=bool(re.search(r'apple\b|애플|蘋果|苹果|アイフォン',s,re.I) or set(tags)&{'iPhone','Mac','iPad'})
     labels = signals(title, info, official=name == 'Apple US')
-    if not (core or 'services' in labels['product'] or firms or facilities or 'PC·태블릿' in tags or (areas and '공급차질' in tags)
+    if name in ('Search/Japan', 'Search/Japan JV', 'Search/US Facilities'):
+        if not (core or labels['product'] != ['other'] or 'アップル' in s):
+            return
+    if not (core or 'アップル' in s or 'services' in labels['product'] or firms or facilities or 'PC·태블릿' in tags or (areas and '공급차질' in tags)
             or name in ('Sony Semiconductor','Apple US')):return
     risk='공급차질' in tags and bool(core or firms or areas or facilities)
     score=3 if risk else 2 if (set(tags)&{'판매·생산','투자·조달','IB·조사기관'}) else 1
     if 'services' in labels['product'] and PROMO.search(title):
         score = 1
     return dict(**labels, companies=firms,regions=areas,facilities=facilities,tags=tags,review=score)
-def sources():
+def sources(day=None):
+    day = day or datetime.now(KST).date()
     cfg=json.loads((ROOT/'config/sources.json').read_text())
     feeds=cfg['feeds'].copy()
     for name,(lang,country,query) in cfg['search'].items():
+        expires = cfg.get('search_expires', {}).get(name)
+        if expires and day.isoformat() > expires:
+            continue
         feeds['Search/'+name]='https://news.google.com/rss/search?'+urlencode(
          dict(q=query+' when:7d',hl=lang,gl=country,ceid=country+':'+lang.split('-')[0]))
     return feeds
@@ -186,7 +193,7 @@ def record(out,results,now):
         latest=max((i[2] for i in items if i[2]<=run),default='')
         state='error' if err else 'undated' if not latest else 'ok'
         if latest and not err and name!='Sony Semiconductor' and (now-datetime.fromisoformat(latest)).days>7:state='stale'
-        stat=stats[name]=dict(status=state,error=err,entries=len(items),latest=latest,added=0,rejected=0)
+        stat=stats[name]=dict(status=state,error=err,entries=len(items),saturated=len(items)>=100,latest=latest,added=0,rejected=0)
         for title,link,date,publisher,info,*source in items:
             link=url(link)
             if not title or not link or date>run:

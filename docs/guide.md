@@ -33,3 +33,21 @@ python src/status.py
 - 기사 facilities 값은 공장명 또는 별칭의 텍스트 일치다. 해당 공장의 생산 차질은 원문에서 확인한다.
 - reports/events의 일별 JSONL · 주제별 신규·변경·정정·복구·종료. 필드와 보고 양식은 [작성 지침](../reports/STYLE.md) 참조.
 - 발간 감시는 공개 검색과 공개 카탈로그를 사용한다. 유료 원문 접근과 발간 전수 확인은 별도.
+
+## 검색 목적
+
+| 축 | 검색 이름 | 확인할 변화 |
+|---|---|---|
+| 전략 | Strategy, Roadmap Analysts | 출시·가격 결정, 모델 로드맵과 전망 |
+| 전략·시장 | Services | 서비스 가격·기능·가입자·규제 |
+| 시장 | Sales iPhone, Sales Mac, Sales iPad, IB Builds, Research Releases | 제품별 출하·판매 지표와 조사·생산 전망 |
+| 시장 | Consumer | 품질·리콜·리뷰 |
+| 벤더 | Apple Silicon, Chips | Apple SoC·파운드리·패키징 |
+| 벤더 | Modem RF, Image Sensor, Display Driver PMIC | 모뎀·연결성, 이미지센서, 구동칩·전력관리 |
+| 복수 | Korea Apple, China Apple | 현지어 제품 발표·판매 및 핵심 칩 |
+| 벤더 | Suppliers, Korea, Taiwan, China | 주요 공급사 생산·투자 |
+| 벤더 | Japan, Japan JV, US Facilities | Apple·제품 연관 사업장 |
+| 벤더 | India, Vietnam | Tata Electronics·Foxconn·LG Innotek·Luxshare의 Apple 관련 활동 |
+| 벤더 | Battery | 사건 추적. 설정한 KST 종료일 다음 날부터 제외 |
+
+검색당 목표는 80건 이하다. 피드 원항목이 100개 이상이면 상태에 `saturated: true`를 표시한다. 신규 저장 건수와 구분한다.
