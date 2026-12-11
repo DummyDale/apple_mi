@@ -10,6 +10,13 @@ from urllib.parse import urlencode, urlsplit, urlunsplit, parse_qsl, urljoin
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
+if __package__:
+    from .coverage_rules import coverage as batch_coverage
+    from .signals import PROMO, signals
+else:
+    from coverage_rules import coverage as batch_coverage
+    from signals import PROMO, signals
+
 ROOT=Path(__file__).resolve().parents[1]
 KST=timezone(timedelta(hours=9))
 LIMIT=5_000_000
@@ -55,7 +62,23 @@ def parse_feed(name,raw,base):
         day=next((i.findtext(k) for k in ('published','pubDate','date','updated') if i.findtext(k)),'')
         # Feed descriptions are used in memory for matching only.
         info=clean(i.findtext('description') or i.findtext('summary') or i.findtext('content'))
-        yield title,link,stamp(day,KST if name=='The Elec' else timezone.utc),clean(i.findtext('source')) or name,info
+        source = i.find('source')
+        source_url = source.get('url', '') if source is not None else ''
+        yield title,link,stamp(day,KST if name=='The Elec' else timezone.utc),clean(i.findtext('source')) or name,info,source_url
+
+def origin_fields(link, source):
+    host = urlsplit(link).hostname
+    if host == 'news.google.com':
+        # Relay paths are excluded by the publisher's robots policy.
+        # Publisher homepages may use HTTP; only their host is retained.
+        checked = url(source.replace('http://', 'https://', 1) if source.startswith('http://') else source)
+        publisher = urlsplit(checked)
+        domain = publisher.hostname if publisher.username is None else None
+        return dict(domain=domain or '', origin_url='')
+    path = urlsplit(link).path.strip('/')
+    listing = not path or re.fullmatch(r'(?:.*/)?archives?(?:/\d{4})?(?:/\d{1,2})?', path, re.I)
+    return dict(domain=host, origin_url='' if listing or urlsplit(link).username is not None else link)
+
 
 def pattern(words):
     return re.compile('|'.join(r'(?<![a-z0-9])'+re.escape(w)+r'(?![a-z0-9])' if w.isascii()
@@ -106,15 +129,25 @@ def classify(name,title,info,m):
     facilities = sorted(key for key, pattern in m.facilities.items() if pattern.search(s))
     tags=[k for k,p in TOPICS.items() if re.search(p,s,re.I)]
     core=bool(re.search(r'apple\b|애플|蘋果|苹果|アイフォン',s,re.I) or set(tags)&{'iPhone','Mac','iPad'})
-    if not (core or firms or facilities or 'PC·태블릿' in tags or (areas and '공급차질' in tags)
+    labels = signals(title, info, official=name == 'Apple US')
+    if name in ('Search/Japan', 'Search/Japan JV', 'Search/US Facilities'):
+        if not (core or labels['product'] != ['other'] or 'アップル' in s):
+            return
+    if not (core or 'アップル' in s or 'services' in labels['product'] or firms or facilities or 'PC·태블릿' in tags or (areas and '공급차질' in tags)
             or name in ('Sony Semiconductor','Apple US')):return
     risk='공급차질' in tags and bool(core or firms or areas or facilities)
     score=3 if risk else 2 if (set(tags)&{'판매·생산','투자·조달','IB·조사기관'}) else 1
-    return dict(companies=firms,regions=areas,facilities=facilities,tags=tags,review=score)
-def sources():
+    if 'services' in labels['product'] and PROMO.search(title):
+        score = 1
+    return dict(**labels, companies=firms,regions=areas,facilities=facilities,tags=tags,review=score)
+def sources(day=None):
+    day = day or datetime.now(KST).date()
     cfg=json.loads((ROOT/'config/sources.json').read_text())
     feeds=cfg['feeds'].copy()
     for name,(lang,country,query) in cfg['search'].items():
+        expires = cfg.get('search_expires', {}).get(name)
+        if expires and day.isoformat() > expires:
+            continue
         feeds['Search/'+name]='https://news.google.com/rss/search?'+urlencode(
          dict(q=query+' when:7d',hl=lang,gl=country,ceid=country+':'+lang.split('-')[0]))
     return feeds
@@ -150,6 +183,14 @@ def record(out,results,now):
     day=now.date().isoformat()
     run=now.isoformat(timespec='seconds')
     folder=out/day
+    prior_status = folder/'status.json'
+    if prior_status.is_file():
+        previous = datetime.fromisoformat(json.loads(prior_status.read_bytes())['collected'])
+        if datetime.fromisoformat(run) <= previous:
+            advanced = previous + timedelta(microseconds=1)
+            if advanced.date() != now.date():
+                raise ValueError('No later timestamp available for collection day')
+            run = advanced.isoformat()
     history={}; seen=set(); index=[]
     for f in sorted(out.glob('????-??-??/news.jsonl')):
         for a in rows(f):
@@ -157,12 +198,13 @@ def record(out,results,now):
             seen.add((a['id'],a['version']))
     today=list(rows(folder/'news.jsonl'))
     stats={}; added=0
+    origin_resolved = 0
     for name,items,err in results:
         latest=max((i[2] for i in items if i[2]<=run),default='')
         state='error' if err else 'undated' if not latest else 'ok'
         if latest and not err and name!='Sony Semiconductor' and (now-datetime.fromisoformat(latest)).days>7:state='stale'
-        stat=stats[name]=dict(status=state,error=err,entries=len(items),latest=latest,added=0,rejected=0)
-        for title,link,date,publisher,info in items:
+        stat=stats[name]=dict(status=state,error=err,entries=len(items),saturated=len(items)>=100,latest=latest,added=0,rejected=0)
+        for title,link,date,publisher,info,*source in items:
             link=url(link)
             if not title or not link or date>run:
                 stat['rejected']+=1
@@ -173,16 +215,17 @@ def record(out,results,now):
             key=sha(link)[:20]
             version=sha(dump([title,date,publisher]))[:16]
             if (key,version) in seen:continue
-            a=dict(id=key,version=version,previous=history.get(key,{}).get('version'),observed=run,
+            origin = origin_fields(link, source[0] if source else '')
+            origin_resolved += bool(origin['origin_url'])
+            a=dict(**origin, id=key,version=version,previous=history.get(key,{}).get('version'),observed=run,
                    feed_date=date or None,feed=name,publisher=publisher,title=title,url=link,**tags)
             today.append(a);history[key]=a;seen.add((key,version))
             stat['added']+=1;added+=1
     # Chronological append order preserves corrections. Search links can repeat the same original claim.
     write(folder/'news.jsonl',''.join(dump(a)+'\n' for a in today))
-    coverage='failed' if all(s['status']=='error' for s in stats.values()) else (
-        'partial' if any(s['status']!='ok' for s in stats.values()) else 'ok')
+    coverage = batch_coverage(stats)
     info=dict(schema=1,day=day,collected=run,coverage=coverage,new_this_run=added,
-              day_records=len(today),sources=stats)
+              day_records=len(today),sources=stats,origin_resolved=origin_resolved,origin_failed=added-origin_resolved)
     write(folder/'status.json',json.dumps(info,ensure_ascii=False,indent=2)+'\n')
     # One headline per publisher/date in the reading list for repeated titles.
     unique={}; latest_ids={a['id']:a for a in today}
@@ -192,7 +235,11 @@ def record(out,results,now):
     def rank(a):
         focused=bool(set(a['tags'])&{'iPhone','Mac','iPad'} or re.search('apple|애플|蘋果|苹果',a['title'],re.I))
         recent=bool(a['feed_date'] and a['feed_date']>=(now-timedelta(days=2)).isoformat())
-        return (recent,a['review']==3,focused,a['review'],a['feed_date'] or '')
+        axis = a.get('axis')
+        if axis is None:
+            axis = signals(a['title'], '')['axis']
+        priority = {'strategy': 3, 'market': 2, 'vendor': 1, 'other': 0}
+        return (recent, priority[axis], focused, a['review'], a['feed_date'] or '')
     ordered=sorted(unique.values(),key=rank,reverse=True)
     compact=[dict(id=a['id'],title=a['title'],source=a['publisher'],date=a['feed_date'],tags=a['tags'],review=a['review']) for a in ordered]
     write(folder/'headlines.jsonl',''.join(dump(a)+'\n' for a in compact))

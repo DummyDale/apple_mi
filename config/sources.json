@@ -23,7 +23,7 @@
     "Chips": [
       "en-US",
       "US",
-      "(TSMC OR Amkor OR Broadcom OR Qualcomm OR Micron OR Kioxia) (fab OR packaging OR Apple OR capacity)"
+      "(Apple OR iPhone OR MacBook) (TSMC OR Amkor OR Micron OR Kioxia) (fab OR packaging OR capacity)"
     ],
     "Japan": [
       "ja",
@@ -43,12 +43,12 @@
     "India": [
       "en-IN",
       "IN",
-      "(Tamil Nadu OR Karnataka) (iPhone OR Foxconn OR Tata Electronics OR factory shutdown)"
+      "(\"Tata Electronics\" OR Foxconn) (Hosur OR Sriperumbudur OR Devanahalli) (Apple OR iPhone)"
     ],
     "Vietnam": [
       "vi",
       "VN",
-      "(Hải Phòng OR Bắc Ninh) (LG Innotek OR Foxconn OR Luxshare OR mất điện)"
+      "(\"LG Innotek\" OR Luxshare OR Foxconn) (Apple OR iPhone OR iPad OR MacBook)"
     ],
     "China": [
       "zh-CN",
@@ -79,6 +79,78 @@
       "ko",
       "KR",
       "(\"LG에너지솔루션\" OR LG엔솔) (공장 OR 중단 OR 재가동 OR 생산재개)"
+    ],
+    "Strategy": [
+      "en-US",
+      "US",
+      "Apple (launch OR unveil OR announce OR price OR discontinue OR roadmap) (iPhone OR iPad OR Mac OR MacBook)"
+    ],
+    "Roadmap Analysts": [
+      "en-US",
+      "US",
+      "(iPhone OR iPad OR MacBook) (Kuo OR Gurman OR \"Jeff Pu\" OR roadmap) 2027"
+    ],
+    "Services": [
+      "en-US",
+      "US",
+      "Apple (\"App Store\" OR \"Apple TV\" OR \"Apple Music\" OR \"Apple Pay\" OR iCloud OR \"Apple Intelligence\" OR Siri) (price OR launch OR subscribers OR antitrust OR DMA OR revenue)"
+    ],
+    "Consumer": [
+      "en-US",
+      "US",
+      "(iPhone OR MacBook OR iPad) (complaints OR defect OR recall OR \"battery drain\" OR overheating OR review)"
+    ],
+    "Apple Silicon": [
+      "en-US",
+      "US",
+      "Apple (A20 OR A21 OR M6 OR M7 OR 2nm OR N2 OR packaging OR WMCM) (TSMC OR chip)"
+    ],
+    "Modem RF": [
+      "en-US",
+      "US",
+      "Apple (modem OR C1 OR C2 OR \"N1 chip\" OR baseband OR \"RF front-end\") (Qualcomm OR Broadcom OR Skyworks OR Qorvo OR iPhone)"
+    ],
+    "Image Sensor": [
+      "en-US",
+      "US",
+      "(iPhone OR Apple) (\"image sensor\" OR CIS OR \"camera sensor\") (Sony OR supplier OR stacked)"
+    ],
+    "Display Driver PMIC": [
+      "en-US",
+      "US",
+      "(iPhone OR iPad OR MacBook) (\"display driver\" OR DDI OR TCON OR PMIC OR \"power management\")"
+    ],
+    "Korea Apple": [
+      "ko",
+      "KR",
+      "(애플 OR 아이폰) (이미지센서 OR 모뎀 OR 2나노 OR 파운드리 OR 구동칩 OR 출시 OR 판매량)"
+    ],
+    "China Apple": [
+      "zh-CN",
+      "CN",
+      "(苹果 OR iPhone) (基带 OR 图像传感器 OR 2纳米 OR 驱动芯片 OR 销量 OR 发布)"
+    ],
+    "Sales iPhone": [
+      "en-US",
+      "US",
+      "iPhone (shipments OR sell-through OR \"market share\") (Counterpoint OR IDC OR Canalys OR Omdia)"
+    ],
+    "Sales Mac": [
+      "en-US",
+      "US",
+      "(MacBook OR iMac OR \"Mac shipments\") (shipments OR sell-through OR \"market share\") (Counterpoint OR IDC OR Canalys OR Omdia)"
+    ],
+    "Sales iPad": [
+      "en-US",
+      "US",
+      "iPad (shipments OR sell-through OR \"market share\") (Counterpoint OR IDC OR Canalys OR Omdia)"
     ]
-  }
+  },
+  "search_expires": {
+    "Battery": "2026-12-20",
+    "Sales": "2026-12-10"
+  },
+  "undated_ok": [
+    "Nikkei Asia"
+  ]
 }
