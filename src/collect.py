@@ -226,6 +226,7 @@ def record(out,results,now):
     coverage = batch_coverage(stats)
     info=dict(schema=1,day=day,collected=run,coverage=coverage,new_this_run=added,
               day_records=len(today),sources=stats,origin_resolved=origin_resolved,origin_failed=added-origin_resolved)
+    info['origin_relay_skipped'] = info['origin_failed']
     write(folder/'status.json',json.dumps(info,ensure_ascii=False,indent=2)+'\n')
     # One headline per publisher/date in the reading list for repeated titles.
     unique={}; latest_ids={a['id']:a for a in today}

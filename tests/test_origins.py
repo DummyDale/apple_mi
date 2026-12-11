@@ -24,6 +24,7 @@ class Origins(unittest.TestCase):
             self.assertFalse(relay['origin_url'])
             self.assertEqual(direct['origin_url'], direct['url'])
             self.assertFalse(archive['origin_url'])
+            self.assertEqual(status['origin_relay_skipped'], status['origin_failed'])
             self.assertEqual((status['origin_resolved'], status['origin_failed']), (1, 2))
             self.assertEqual(collect.record(Path(tmp), [('sample', items, None)], now)['origin_failed'], 0)
 

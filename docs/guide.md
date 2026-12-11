@@ -51,3 +51,7 @@ python src/status.py
 | 벤더 | Battery | 사건 추적. 설정한 KST 종료일 다음 날부터 제외 |
 
 검색당 목표는 80건 이하다. 피드 원항목이 100개 이상이면 상태에 `saturated: true`를 표시한다. 신규 저장 건수와 구분한다.
+
+## 원문 링크 상태
+
+origin_resolved는 이번 실행에서 직접 기사 주소를 저장한 신규 레코드 수다. origin_relay_skipped는 기존 origin_failed와 같은 값(신규 수 − origin_resolved)이다. 중계 경로 외에도 홈페이지·목록 등 직접 기사 주소가 비어 있는 항목을 포함하므로 Google 중계만의 건수로 해석하지 않는다.
