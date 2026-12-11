@@ -163,6 +163,14 @@ def main():
         raise ValueError("Invalid GitHub repository name")
     body = issue_body(ROOT, args.day, repo)
     if args.publish:
+        if __package__:
+            from .check_report import warnings
+        else:
+            from check_report import warnings
+        report = latest_report(ROOT, args.day)
+        if report:
+            for number, reason in warnings(report.read_text(encoding='utf-8')):
+                print(f'::warning line={number}::{reason}')
         title = f"Apple MI 뉴스 | {args.day}"
         print(publish(repo, args.day, title, body))
     else:

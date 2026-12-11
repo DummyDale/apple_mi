@@ -1,0 +1,16 @@
+import unittest
+from pathlib import Path
+
+from src.check_report import warnings
+
+
+class Report(unittest.TestCase):
+    def test_first_edition(self):
+        report = Path('reports/daily/2026-12-11-v3.md').read_text()
+        self.assertEqual(list(warnings(report)), [])
+        self.assertEqual(report.count('**핵심 반도체 · '), 4)
+        self.assertEqual(report.split('### ')[-1].splitlines()[0], '수집 현황')
+
+    def test_missing_links_and_listing(self):
+        sample = '- 기사 ID\n| 시장 | [보도] [매체](https://example.org/archive/2026/12/) |\n### 수집 현황\n- 상세'
+        self.assertEqual([n for n, _ in warnings(sample)], [1, 1, 2])
