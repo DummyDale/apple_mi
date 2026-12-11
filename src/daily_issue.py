@@ -14,7 +14,10 @@ from urllib.parse import urljoin, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 KST = timezone(timedelta(hours=9))
-SECTIONS = ("iPhone", "Mac", "iPad", "공급망·시장 및 기타")
+AXES = {'strategy': '① Apple 전략·동향', 'market': '② 시장 반응·판매량',
+        'vendor': '③ 벤더 동향', 'other': '미분류'}
+PRODUCTS = {'iphone': 'iPhone', 'services': '서비스', 'mac': 'Mac', 'ipad': 'iPad',
+            'wearables': '웨어러블', 'home': '홈', 'other': '기타'}
 COVERAGE = {"ok": "정상", "partial": "부분 수집", "failed": "수집 실패"}
 VISIBLE_PER_SECTION = 3
 REPORT_BUDGET = 50_000
@@ -36,7 +39,7 @@ def inline_text(text):
 
 
 def article_line(headline, article):
-    url = article["url"]
+    url = article.get("origin_url") or article["url"]
     parsed = urlsplit(url)
     if (parsed.scheme not in ("https", "http") or not parsed.hostname
             or parsed.username or parsed.password or re.search(r"[\s<>]", url)):
@@ -76,18 +79,25 @@ def unreviewed_headlines(folder, headlines):
         return pending
 
     articles = {item["id"]: item for item in read_jsonl(folder / "news.jsonl")}
-    groups = {section: [] for section in SECTIONS}
+    groups = {}
     for headline in headlines:
-        tags = headline.get("tags", [])
-        products = [product for product in SECTIONS[:3] if product in tags]
-        section = products[0] if len(products) == 1 else SECTIONS[-1]
-        if len(groups[section]) < VISIBLE_PER_SECTION:
-            groups[section].append(article_line(headline, articles[headline["id"]]))
+        article = articles[headline["id"]]
+        axis = article.get('axis', 'other')
+        if axis not in AXES:
+            axis = 'other'
+        products = article.get('product') or [tag.lower() for tag in article.get('tags', [])]
+        product = next((p for p in PRODUCTS if p in products), 'other')
+        group = groups.setdefault((axis, product), [])
+        if len(group) < VISIBLE_PER_SECTION:
+            group.append(article_line(headline, article))
 
     sections = [pending, "", "<details>", "<summary>수집 기사 미리보기</summary>", ""]
-    for section, lines in groups.items():
-        if lines:
-            sections.extend([f"### {section}", "", *lines, ""])
+    for axis, label in AXES.items():
+        if any(key[0] == axis for key in groups):
+            sections.extend([f"### {label}", ""])
+        for product, name in PRODUCTS.items():
+            if lines := groups.get((axis, product)):
+                sections.extend([f"#### {name}", "", *lines, ""])
     return "\n".join([*sections, "</details>"])
 
 
