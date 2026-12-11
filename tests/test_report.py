@@ -20,3 +20,9 @@ class Report(unittest.TestCase):
         self.assertTrue(list(warnings(item)))
         self.assertFalse(list(warnings(item+' [원문 미확인]')))
         self.assertTrue(list(warnings(item.replace('rss/articles/abc','')+' [원문 미확인]')))
+
+    def test_fourth_edition(self):
+        body = Path('reports/daily/2026-12-11-v4.md').read_text()
+        self.assertFalse(list(warnings(body)))
+        for label in ('TSMC', 'Ebara', 'Managed Financing', '병목 부품', '기타', '### 지켜볼 것'):
+            self.assertIn(label, body)
