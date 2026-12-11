@@ -149,5 +149,8 @@
   "search_expires": {
     "Battery": "2026-12-20",
     "Sales": "2026-12-10"
-  }
+  },
+  "undated_ok": [
+    "Nikkei Asia"
+  ]
 }

@@ -11,8 +11,10 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
 if __package__:
+    from .coverage_rules import coverage as batch_coverage
     from .signals import PROMO, signals
 else:
+    from coverage_rules import coverage as batch_coverage
     from signals import PROMO, signals
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -181,6 +183,14 @@ def record(out,results,now):
     day=now.date().isoformat()
     run=now.isoformat(timespec='seconds')
     folder=out/day
+    prior_status = folder/'status.json'
+    if prior_status.is_file():
+        previous = datetime.fromisoformat(json.loads(prior_status.read_bytes())['collected'])
+        if datetime.fromisoformat(run) <= previous:
+            advanced = previous + timedelta(microseconds=1)
+            if advanced.date() != now.date():
+                raise ValueError('No later timestamp available for collection day')
+            run = advanced.isoformat()
     history={}; seen=set(); index=[]
     for f in sorted(out.glob('????-??-??/news.jsonl')):
         for a in rows(f):
@@ -213,8 +223,7 @@ def record(out,results,now):
             stat['added']+=1;added+=1
     # Chronological append order preserves corrections. Search links can repeat the same original claim.
     write(folder/'news.jsonl',''.join(dump(a)+'\n' for a in today))
-    coverage='failed' if all(s['status']=='error' for s in stats.values()) else (
-        'partial' if any(s['status']!='ok' for s in stats.values()) else 'ok')
+    coverage = batch_coverage(stats)
     info=dict(schema=1,day=day,collected=run,coverage=coverage,new_this_run=added,
               day_records=len(today),sources=stats,origin_resolved=origin_resolved,origin_failed=added-origin_resolved)
     write(folder/'status.json',json.dumps(info,ensure_ascii=False,indent=2)+'\n')
