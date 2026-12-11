@@ -11,9 +11,11 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
 if __package__:
+    from .evidence import evidence, attach_outlets
     from .coverage_rules import coverage as batch_coverage
     from .signals import PROMO, signals
 else:
+    from evidence import evidence, attach_outlets
     from coverage_rules import coverage as batch_coverage
     from signals import PROMO, signals
 
@@ -197,6 +199,7 @@ def record(out,results,now):
             history[a['id']]=a
             seen.add((a['id'],a['version']))
     today=list(rows(folder/'news.jsonl'))
+    new_articles = []
     stats={}; added=0
     origin_resolved = 0
     for name,items,err in results:
@@ -219,8 +222,11 @@ def record(out,results,now):
             origin_resolved += bool(origin['origin_url'])
             a=dict(**origin, id=key,version=version,previous=history.get(key,{}).get('version'),observed=run,
                    feed_date=date or None,feed=name,publisher=publisher,title=title,url=link,**tags)
+            a.update(evidence(a))
+            new_articles.append(a)
             today.append(a);history[key]=a;seen.add((key,version))
             stat['added']+=1;added+=1
+    attach_outlets(today, new_articles)
     # Chronological append order preserves corrections. Search links can repeat the same original claim.
     write(folder/'news.jsonl',''.join(dump(a)+'\n' for a in today))
     coverage = batch_coverage(stats)

@@ -55,3 +55,9 @@ python src/status.py
 ## 원문 링크 상태
 
 origin_resolved는 이번 실행에서 직접 기사 주소를 저장한 신규 레코드 수다. origin_relay_skipped는 기존 origin_failed와 같은 값(신규 수 − origin_resolved)이다. 중계 경로 외에도 홈페이지·목록 등 직접 기사 주소가 비어 있는 항목을 포함하므로 Google 중계만의 건수로 해석하지 않는다.
+
+## 출처·사건 분류
+
+신규 news 레코드의 tier는 확인된 발행 도메인 기준 primary / research / press / unrated이며, evidence_level은 공식 / 리포트 / 보도 / 루머의 자동 검토 초안이다. 미등록·중계 출처는 보수적으로 처리한다. 같은 제목이 여러 번 실려도 독립 근거 수를 뜻하지 않는다.
+
+title_key는 매체 접미사·띄어쓰기·문장부호를 정규화한 제목의 해시다. event_key는 날짜·축·제품·title_key가 일치하는 보수적인 재인용 후보 묶음이다. 제목이 다른 동일 사건은 편집 단계에서 확인한다. outlets는 수집 시점까지 같은 날 같은 묶음에서 관측된 매체 도메인(없으면 피드 매체명)의 배열이다. 지난 레코드는 소급 수정하지 않는다.
