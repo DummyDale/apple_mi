@@ -32,3 +32,9 @@
 - fact, impact, check에는 문구 각각 한 줄. url은 공개 근거 1개. article_ids는 실제 수집 ID 배열 또는 빈 배열.
 - 같은 날 같은 주제의 다른 사건은 fact로 구분. 다른 판본에 동일 사실 재입력 금지.
 - 사내 정보·사용자 대화·유료 원문 제외. GitHub 저장 여부와 근거 범위 명시.
+
+### 이슈 기록의 선택 필드
+
+새 근거가 확보된 사건에는 axis(strategy / market / vendor), product(제품 배열), components(부품 배열), level(긴급 / 중요 / 참고), evidence_level(공식 / 리포트 / 보도 / 루머)을 함께 기록한다. product와 components 값은 기사 분류와 같다.
+
+sources는 필수 url을 제외한 독립 근거의 배열이다. 각 항목은 label과 HTTPS url을 갖는다. 추가 근거가 없으면 빈 배열을 쓴다. 수집 기사에 근거하면 해당 원기록의 실제 id를 article_ids에 넣는다. 재인용·판본 변경만으로 동일 사실을 다시 쓰지 않는다.
