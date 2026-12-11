@@ -28,10 +28,10 @@ jobs:
           persist-credentials: false
       - name: Publish updated analysis
         env:
-          GH_TOKEN: ${{{ github.token }}
-          REQUESTED_DAY: ${{{ inputs.day }}
-          BEFORE_PUSH: ${{{ github.event.before }}
-          AFTER_PUSH: ${{{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_DAY: ${{ inputs.day }}
+          BEFORE_PUSH: ${{ github.event.before }}
+          AFTER_PUSH: ${{ github.sha }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             python3 src/daily_issue.py --day "$REQUESTED_DAY" --publish
