@@ -60,7 +60,23 @@ def parse_feed(name,raw,base):
         day=next((i.findtext(k) for k in ('published','pubDate','date','updated') if i.findtext(k)),'')
         # Feed descriptions are used in memory for matching only.
         info=clean(i.findtext('description') or i.findtext('summary') or i.findtext('content'))
-        yield title,link,stamp(day,KST if name=='The Elec' else timezone.utc),clean(i.findtext('source')) or name,info
+        source = i.find('source')
+        source_url = source.get('url', '') if source is not None else ''
+        yield title,link,stamp(day,KST if name=='The Elec' else timezone.utc),clean(i.findtext('source')) or name,info,source_url
+
+def origin_fields(link, source):
+    host = urlsplit(link).hostname
+    if host == 'news.google.com':
+        # Relay paths are excluded by the publisher's robots policy.
+        # Publisher homepages may use HTTP; only their host is retained.
+        checked = url(source.replace('http://', 'https://', 1) if source.startswith('http://') else source)
+        publisher = urlsplit(checked)
+        domain = publisher.hostname if publisher.username is None else None
+        return dict(domain=domain or '', origin_url='')
+    path = urlsplit(link).path.strip('/')
+    listing = not path or re.fullmatch(r'(?:.*/)?archives?(?:/\d{4})?(?:/\d{1,2})?', path, re.I)
+    return dict(domain=host, origin_url='' if listing or urlsplit(link).username is not None else link)
+
 
 def pattern(words):
     return re.compile('|'.join(r'(?<![a-z0-9])'+re.escape(w)+r'(?![a-z0-9])' if w.isascii()
@@ -165,12 +181,13 @@ def record(out,results,now):
             seen.add((a['id'],a['version']))
     today=list(rows(folder/'news.jsonl'))
     stats={}; added=0
+    origin_resolved = 0
     for name,items,err in results:
         latest=max((i[2] for i in items if i[2]<=run),default='')
         state='error' if err else 'undated' if not latest else 'ok'
         if latest and not err and name!='Sony Semiconductor' and (now-datetime.fromisoformat(latest)).days>7:state='stale'
         stat=stats[name]=dict(status=state,error=err,entries=len(items),latest=latest,added=0,rejected=0)
-        for title,link,date,publisher,info in items:
+        for title,link,date,publisher,info,*source in items:
             link=url(link)
             if not title or not link or date>run:
                 stat['rejected']+=1
@@ -181,7 +198,9 @@ def record(out,results,now):
             key=sha(link)[:20]
             version=sha(dump([title,date,publisher]))[:16]
             if (key,version) in seen:continue
-            a=dict(id=key,version=version,previous=history.get(key,{}).get('version'),observed=run,
+            origin = origin_fields(link, source[0] if source else '')
+            origin_resolved += bool(origin['origin_url'])
+            a=dict(**origin, id=key,version=version,previous=history.get(key,{}).get('version'),observed=run,
                    feed_date=date or None,feed=name,publisher=publisher,title=title,url=link,**tags)
             today.append(a);history[key]=a;seen.add((key,version))
             stat['added']+=1;added+=1
@@ -190,7 +209,7 @@ def record(out,results,now):
     coverage='failed' if all(s['status']=='error' for s in stats.values()) else (
         'partial' if any(s['status']!='ok' for s in stats.values()) else 'ok')
     info=dict(schema=1,day=day,collected=run,coverage=coverage,new_this_run=added,
-              day_records=len(today),sources=stats)
+              day_records=len(today),sources=stats,origin_resolved=origin_resolved,origin_failed=added-origin_resolved)
     write(folder/'status.json',json.dumps(info,ensure_ascii=False,indent=2)+'\n')
     # One headline per publisher/date in the reading list for repeated titles.
     unique={}; latest_ids={a['id']:a for a in today}
