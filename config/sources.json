@@ -43,7 +43,7 @@
     "India": [
       "en-IN",
       "IN",
-      "(\"Tata Electronics\" OR Foxconn) (Hosur OR Sriperumbudur OR Devanahalli) (Apple OR iPhone)"
+      "(\"Tata Electronics\" OR \"Foxconn India\" OR Hosur OR Sriperumbudur OR Devanahalli) (Apple OR iPhone)"
     ],
     "Vietnam": [
       "vi",

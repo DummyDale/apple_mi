@@ -27,3 +27,9 @@ class Queries(unittest.TestCase):
             self.assertIn('sell-through', query)
             self.assertIn('"build plan"', query)
             self.assertNotIn('Counterpoint', query)
+
+    def test_india_two_conditions(self):
+        query = json.loads((collect.ROOT/'config/sources.json').read_bytes())['search']['India'][2]
+        self.assertEqual(query.count('('), 2)
+        self.assertIn('Tata Electronics', query)
+        self.assertIn('(Apple OR iPhone)', query)
