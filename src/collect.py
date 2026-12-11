@@ -149,7 +149,7 @@ def sources(day=None):
         if expires and day.isoformat() > expires:
             continue
         feeds['Search/'+name]='https://news.google.com/rss/search?'+urlencode(
-         dict(q=query+' when:7d',hl=lang,gl=country,ceid=country+':'+lang.split('-')[0]))
+         dict(q=query+' when:'+cfg.get('search_window', {}).get(name, '7d'),hl=lang,gl=country,ceid=country+':'+lang.split('-')[0]))
     return feeds
 def fetch(pair):
     name,base=pair
