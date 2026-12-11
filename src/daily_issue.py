@@ -9,7 +9,7 @@ import subprocess
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from string import Template
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,7 +17,12 @@ KST = timezone(timedelta(hours=9))
 SECTIONS = ("iPhone", "Mac", "iPad", "공급망·시장 및 기타")
 COVERAGE = {"ok": "정상", "partial": "부분 수집", "failed": "수집 실패"}
 VISIBLE_PER_SECTION = 3
-BODY_BUDGET = 50_000
+REPORT_BUDGET = 50_000
+REVIEW_NOTES = re.compile(
+    r"^#{2,6}[ \t]+(?:수집(?:\s*[·ㆍ/]\s*검토)?|추가 점검\s*[·ㆍ/]\s*검토)\s*(?:현황|범위)\b",
+    re.MULTILINE,
+)
+REPORT_LINK = re.compile(r"\]\((?P<path>(?:\.{1,2}/|\d{4}-\d{2}-\d{2}).*?)\)")
 
 
 def read_jsonl(path):
@@ -43,63 +48,78 @@ def article_line(headline, article):
     return f"- [{title}](<{url}>) · {source} · {published}"
 
 
-def issue_body(root, day, repo):
-    folder = root / "exports" / day.isoformat()
-    status = json.loads((folder / "status.json").read_text(encoding="utf-8"))
-    if status["day"] != day.isoformat():
-        raise ValueError("The output folder and collection date do not match")
-    collected = datetime.fromisoformat(status["collected"]).astimezone(KST)
-    if collected.date() != day:
-        raise ValueError("Collection timestamp is outside the requested day")
+def latest_report(root, day):
+    folder = root / "reports" / "daily"
+    versions = []
+    for path in folder.glob(f"{day}*.md"):
+        match = re.fullmatch(rf"{day}(?:-v([1-9]\d*))?\.md", path.name)
+        if match and path.is_file():
+            versions.append((int(match[1] or 0), path))
+    return max(versions)[1] if versions else None
+
+
+def report_content(path, url):
+    content = REVIEW_NOTES.split(path.read_text(encoding="utf-8"), maxsplit=1)[0].strip()
+    if not content:
+        raise ValueError(f"Analysis report has no content: {path.name}")
+    content = REPORT_LINK.sub(lambda match: f"]({urljoin(url, match['path'])})", content)
+    content_bytes = content.encode("utf-8")
+    if len(content_bytes) > REPORT_BUDGET:
+        preview = content_bytes[:REPORT_BUDGET].decode("utf-8", errors="ignore")
+        content = preview.rpartition("\n\n")[0]
+    return f"{content}\n\n[분석 일보 전문]({url})".lstrip()
+
+
+def unreviewed_headlines(folder, headlines):
+    pending = "**기사 분석 전** · 원문 검토 후 주요 뉴스와 시사점 업데이트"
+    if not headlines:
+        return pending
+
     articles = {item["id"]: item for item in read_jsonl(folder / "news.jsonl")}
-    headlines = read_jsonl(folder / "headlines.jsonl")
     groups = {section: [] for section in SECTIONS}
-    seen = set()
     for headline in headlines:
-        key = headline["id"]
-        if key in seen:
-            continue
-        article = articles[key]
         tags = headline.get("tags", [])
         products = [product for product in SECTIONS[:3] if product in tags]
         section = products[0] if len(products) == 1 else SECTIONS[-1]
-        groups[section].append(article_line(headline, article))
-        seen.add(key)
+        if len(groups[section]) < VISIBLE_PER_SECTION:
+            groups[section].append(article_line(headline, articles[headline["id"]]))
 
-    remaining = BODY_BUDGET
-    omitted = 0
-    visible = {section: [] for section in groups}
-    extra = {section: [] for section in groups}
-    for destination, start, stop in ((visible, 0, VISIBLE_PER_SECTION),
-                                     (extra, VISIBLE_PER_SECTION, None)):
-        for section, lines in groups.items():
-            for line in lines[start:stop]:
-                line_bytes = len(line.encode("utf-8")) + 1
-                if line_bytes <= remaining:
-                    destination[section].append(line)
-                    remaining -= line_bytes
-                else:
-                    omitted += 1
-
-    sections = []
+    sections = [pending, "", "<details>", "<summary>수집 기사 미리보기</summary>", ""]
     for section, lines in groups.items():
-        if not lines:
-            continue
-        sections.extend([f"### {section} · {len(lines)}건", "", *visible[section], ""])
-        if additional := extra[section]:
-            sections.extend(["<details>", f"<summary>추가 기사 {len(additional)}건</summary>", "",
-                             *additional, "", "</details>", ""])
-    if not sections:
-        sections.append("게시할 신규 기사 없음" if status["coverage"] == "ok" else "표시 가능한 기사 없음")
+        if lines:
+            sections.extend([f"### {section}", "", *lines, ""])
+    return "\n".join([*sections, "</details>"])
 
-    base = f"https://github.com/{repo}/blob/main/exports/{day}"
+
+def issue_body(root, day, repo):
+    base = f"https://github.com/{repo}/blob/main"
+    folder = root / "exports" / day.isoformat()
+    status_path = folder / "status.json"
+    report = latest_report(root, day)
+    headlines = {}
+    collection = "당일 수집 기록 없음"
+    if status_path.is_file() or report is None:
+        status = json.loads(status_path.read_text(encoding="utf-8"))
+        if status["day"] != day.isoformat():
+            raise ValueError("The output folder and collection date do not match")
+        collected = datetime.fromisoformat(status["collected"]).astimezone(KST)
+        if collected.date() != day:
+            raise ValueError("Collection timestamp is outside the requested day")
+        for headline in read_jsonl(folder / "headlines.jsonl"):
+            headlines.setdefault(headline["id"], headline)
+        export_url = f"{base}/exports/{day}"
+        collection = (
+            f"{collected:%H:%M} KST · {COVERAGE[status['coverage']]} · 기사 목록 {len(headlines)}건 · "
+            f"[전체 수집 기록]({export_url}/news.jsonl) · [출처별 상태]({export_url}/status.json)"
+        )
+
+    news = (
+        report_content(report, f"{base}/reports/daily/{report.name}")
+        if report else unreviewed_headlines(folder, list(headlines.values()))
+    )
     template = Template((root / ".github" / "daily-news-issue.md").read_text(encoding="utf-8"))
     return template.substitute(
-        marker=f"<!-- apple-mi-daily-news:{day} -->",
-        collected=collected.strftime("%Y-%m-%d %H:%M"), coverage=COVERAGE[status["coverage"]],
-        records=status["day_records"], headlines=len(seen), sections="\n".join(sections).rstrip(),
-        overflow=f"본문에 표시하지 못한 기사 {omitted}건은 전체 기록에서 확인할 수 있습니다.\n\n" if omitted else "",
-        news_url=f"{base}/news.jsonl", status_url=f"{base}/status.json",
+        marker=f"<!-- apple-mi-daily-news:{day} -->", news=news, collection=collection,
     )
 
 
@@ -143,7 +163,7 @@ def main():
         raise ValueError("Invalid GitHub repository name")
     body = issue_body(ROOT, args.day, repo)
     if args.publish:
-        title = f"Apple MI 수집 뉴스 | {args.day}"
+        title = f"Apple MI 뉴스 | {args.day}"
         print(publish(repo, args.day, title, body))
     else:
         print(body, end="")
