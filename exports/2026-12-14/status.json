@@ -1,0 +1,318 @@
+{
+  "schema": 1,
+  "day": "2026-12-14",
+  "collected": "2026-12-14T07:58:30+09:00",
+  "coverage": "ok",
+  "new_this_run": 208,
+  "day_records": 208,
+  "sources": {
+    "Apple US": {
+      "status": "ok",
+      "error": null,
+      "entries": 20,
+      "saturated": false,
+      "latest": "2026-12-08T23:59:21+09:00",
+      "added": 0,
+      "rejected": 0
+    },
+    "MacRumors": {
+      "status": "ok",
+      "error": null,
+      "entries": 20,
+      "saturated": false,
+      "latest": "2026-12-14T02:01:00+09:00",
+      "added": 8,
+      "rejected": 0
+    },
+    "9to5Mac": {
+      "status": "ok",
+      "error": null,
+      "entries": 100,
+      "saturated": true,
+      "latest": "2026-12-14T06:41:36+09:00",
+      "added": 4,
+      "rejected": 0
+    },
+    "AppleInsider": {
+      "status": "ok",
+      "error": null,
+      "entries": 50,
+      "saturated": false,
+      "latest": "2026-12-14T03:44:20+09:00",
+      "added": 8,
+      "rejected": 0
+    },
+    "The Elec": {
+      "status": "ok",
+      "error": null,
+      "entries": 50,
+      "saturated": false,
+      "latest": "2026-12-14T07:20:40+09:00",
+      "added": 0,
+      "rejected": 0
+    },
+    "Tom's Hardware": {
+      "status": "ok",
+      "error": null,
+      "entries": 50,
+      "saturated": false,
+      "latest": "2026-12-14T04:22:59+09:00",
+      "added": 3,
+      "rejected": 0
+    },
+    "Nikkei Asia": {
+      "status": "undated",
+      "error": null,
+      "entries": 50,
+      "saturated": false,
+      "latest": "",
+      "added": 0,
+      "rejected": 0
+    },
+    "Sony Semiconductor": {
+      "status": "ok",
+      "error": null,
+      "entries": 15,
+      "saturated": false,
+      "latest": "2026-11-12T00:00:00+09:00",
+      "added": 0,
+      "rejected": 0
+    },
+    "Search/Suppliers": {
+      "status": "ok",
+      "error": null,
+      "entries": 57,
+      "saturated": false,
+      "latest": "2026-12-14T00:15:35+09:00",
+      "added": 3,
+      "rejected": 0
+    },
+    "Search/Chips": {
+      "status": "ok",
+      "error": null,
+      "entries": 57,
+      "saturated": false,
+      "latest": "2026-12-13T21:35:00+09:00",
+      "added": 6,
+      "rejected": 0
+    },
+    "Search/Japan": {
+      "status": "ok",
+      "error": null,
+      "entries": 43,
+      "saturated": false,
+      "latest": "2026-12-14T06:46:41+09:00",
+      "added": 0,
+      "rejected": 0
+    },
+    "Search/Taiwan": {
+      "status": "ok",
+      "error": null,
+      "entries": 45,
+      "saturated": false,
+      "latest": "2026-12-14T06:12:11+09:00",
+      "added": 10,
+      "rejected": 0
+    },
+    "Search/Korea": {
+      "status": "ok",
+      "error": null,
+      "entries": 49,
+      "saturated": false,
+      "latest": "2026-12-14T00:00:00+09:00",
+      "added": 6,
+      "rejected": 0
+    },
+    "Search/India": {
+      "status": "ok",
+      "error": null,
+      "entries": 4,
+      "saturated": false,
+      "latest": "2026-12-12T15:43:36+09:00",
+      "added": 0,
+      "rejected": 0
+    },
+    "Search/Vietnam": {
+      "status": "ok",
+      "error": null,
+      "entries": 6,
+      "saturated": false,
+      "latest": "2026-12-12T00:58:12+09:00",
+      "added": 0,
+      "rejected": 0
+    },
+    "Search/China": {
+      "status": "ok",
+      "error": null,
+      "entries": 48,
+      "saturated": false,
+      "latest": "2026-12-13T21:39:01+09:00",
+      "added": 13,
+      "rejected": 0
+    },
+    "Search/IB Builds": {
+      "status": "ok",
+      "error": null,
+      "entries": 27,
+      "saturated": false,
+      "latest": "2026-12-14T01:31:16+09:00",
+      "added": 3,
+      "rejected": 0
+    },
+    "Search/Research Releases": {
+      "status": "ok",
+      "error": null,
+      "entries": 11,
+      "saturated": false,
+      "latest": "2026-12-12T07:19:40+09:00",
+      "added": 0,
+      "rejected": 0
+    },
+    "Search/US Facilities": {
+      "status": "ok",
+      "error": null,
+      "entries": 54,
+      "saturated": false,
+      "latest": "2026-12-14T07:29:56+09:00",
+      "added": 0,
+      "rejected": 0
+    },
+    "Search/Japan JV": {
+      "status": "ok",
+      "error": null,
+      "entries": 52,
+      "saturated": false,
+      "latest": "2026-12-13T23:50:00+09:00",
+      "added": 0,
+      "rejected": 0
+    },
+    "Search/Battery": {
+      "status": "ok",
+      "error": null,
+      "entries": 100,
+      "saturated": true,
+      "latest": "2026-12-13T07:00:00+09:00",
+      "added": 21,
+      "rejected": 0
+    },
+    "Search/Strategy": {
+      "status": "ok",
+      "error": null,
+      "entries": 100,
+      "saturated": true,
+      "latest": "2026-12-14T07:08:08+09:00",
+      "added": 26,
+      "rejected": 0
+    },
+    "Search/Roadmap Analysts": {
+      "status": "ok",
+      "error": null,
+      "entries": 55,
+      "saturated": false,
+      "latest": "2026-12-14T07:08:08+09:00",
+      "added": 17,
+      "rejected": 0
+    },
+    "Search/Services": {
+      "status": "ok",
+      "error": null,
+      "entries": 100,
+      "saturated": true,
+      "latest": "2026-12-14T00:30:00+09:00",
+      "added": 24,
+      "rejected": 0
+    },
+    "Search/Consumer": {
+      "status": "ok",
+      "error": null,
+      "entries": 89,
+      "saturated": false,
+      "latest": "2026-12-14T05:09:04+09:00",
+      "added": 20,
+      "rejected": 0
+    },
+    "Search/Apple Silicon": {
+      "status": "ok",
+      "error": null,
+      "entries": 61,
+      "saturated": false,
+      "latest": "2026-12-14T04:01:41+09:00",
+      "added": 12,
+      "rejected": 0
+    },
+    "Search/Modem RF": {
+      "status": "ok",
+      "error": null,
+      "entries": 55,
+      "saturated": false,
+      "latest": "2026-12-14T02:07:44+09:00",
+      "added": 7,
+      "rejected": 0
+    },
+    "Search/Image Sensor": {
+      "status": "ok",
+      "error": null,
+      "entries": 9,
+      "saturated": false,
+      "latest": "2026-12-13T02:54:35+09:00",
+      "added": 1,
+      "rejected": 0
+    },
+    "Search/Display Driver PMIC": {
+      "status": "ok",
+      "error": null,
+      "entries": 16,
+      "saturated": false,
+      "latest": "2026-12-11T21:03:03+09:00",
+      "added": 1,
+      "rejected": 0
+    },
+    "Search/Korea Apple": {
+      "status": "ok",
+      "error": null,
+      "entries": 81,
+      "saturated": false,
+      "latest": "2026-12-14T07:28:46+09:00",
+      "added": 9,
+      "rejected": 0
+    },
+    "Search/China Apple": {
+      "status": "ok",
+      "error": null,
+      "entries": 69,
+      "saturated": false,
+      "latest": "2026-12-13T20:09:44+09:00",
+      "added": 5,
+      "rejected": 0
+    },
+    "Search/Sales iPhone": {
+      "status": "ok",
+      "error": null,
+      "entries": 29,
+      "saturated": false,
+      "latest": "2026-12-13T02:33:16+09:00",
+      "added": 1,
+      "rejected": 0
+    },
+    "Search/Sales Mac": {
+      "status": "ok",
+      "error": null,
+      "entries": 8,
+      "saturated": false,
+      "latest": "2026-12-10T19:33:08+09:00",
+      "added": 0,
+      "rejected": 0
+    },
+    "Search/Sales iPad": {
+      "status": "ok",
+      "error": null,
+      "entries": 10,
+      "saturated": false,
+      "latest": "2026-12-13T02:33:16+09:00",
+      "added": 0,
+      "rejected": 0
+    }
+  },
+  "origin_resolved": 23,
+  "origin_failed": 185
+}
