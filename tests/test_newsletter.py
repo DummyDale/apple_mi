@@ -1,4 +1,7 @@
 import json
+import hashlib
+import os
+import shutil
 import tempfile
 import unittest
 import zipfile
@@ -34,17 +37,41 @@ class Newsletter(unittest.TestCase):
         self.assertIsNone(send.choose_day('send','',NOW,'push','2026-12-13'))
         self.assertEqual(send.choose_day('send','',NOW,'push',str(DAY)),DAY)
 
+    def fixture(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        folder = root/'exports'/str(DAY)
+        folder.mkdir(parents=True)
+        for sub in ('docs','reports/daily','.github'):
+            (root/sub).mkdir(parents=True)
+        for path in ('docs/analysis_prompt.md','.github/daily-news-issue.md'):
+            shutil.copy(n.ROOT/path, root/path)
+        status = dict(day=str(DAY),coverage='ok',day_records=1,collected=NOW.isoformat())
+        (folder/'status.json').write_text(json.dumps(status))
+        (folder/'news.jsonl').write_text('{"axis":"strategy","id":"id"}')
+        (folder/'headlines.jsonl').write_text('{"id":"id"}')
+        (folder/'review.md').write_text('review')
+        entry = dict(day=str(DAY), sha256={name:hashlib.sha256((folder/name).read_bytes()).hexdigest() for name in n.FILES})
+        batch = hashlib.sha256(json.dumps(entry,sort_keys=True,separators=(',',':')).encode()).hexdigest()[:16]
+        (root/'exports/index.json').write_text(json.dumps(dict(days=[entry])))
+        (root/'exports/latest.json').write_text(json.dumps(dict(day=str(DAY),batch=batch)))
+        (root/'reports/daily/2026-12-14.md').write_text(
+            '**오늘 | 출시 전망 하반기로 변경 | 긴급 0건**\n### 제품 전략\n**Mac**\n'
+            '- 사실 — 하반기 전망. 수량 미확인. [보도] [근거](https://example.org/a)\n'
+            '- 영향 — 판매 기간 연장 가능. [보도] [기사](https://example.org/b)\n'
+            '### 수집 현황\n'+batch)
+        return root
+
     def test_report(self):
-        root=n.ROOT
-        if not (root/'reports/daily/2026-12-14.md').exists():
-            self.skipTest('Historical sample absent')
+        root=self.fixture()
         result=n.render(root,DAY,'a'*40,n.WEB+'/issues/8',n.WEB+'/archive.zip')
         for part in result:
             self.assertNotIn('미확인',part)
             self.assertNotIn('확인 필요',part)
             self.assertNotIn('기사 분석 전',part)
         html=result[1]
-        self.assertLess(html.index('당일 자료 ZIP'),html.index('208건'))
+        self.assertLess(html.index('당일 자료 ZIP'),html.index('누적 1건'))
         self.assertIn('보도',html)
         self.assertIn('하반기',html)
         self.assertNotIn('<script',html)
@@ -60,6 +87,33 @@ class Newsletter(unittest.TestCase):
             self.assertIn('[TEST]',mail['Subject'])
             self.assertEqual(next(mail.iter_attachments()).get_payload(decode=True),md.read_bytes())
             self.assertIn(b'multipart/alternative',mail.as_bytes())
+
+    def test_snapshot_changed(self):
+        root=self.fixture()
+        (root/'exports'/str(DAY)/'news.jsonl').write_text('tampered')
+        with self.assertRaises(ValueError):
+            n.snapshot(root,DAY)
+
+    def test_send_path(self):
+        root=self.fixture()
+        env=dict(GITHUB_REF='refs/heads/main',GITHUB_REPOSITORY=n.REPO,MODE='send',
+                 GITHUB_EVENT_NAME='schedule',GMAIL_ADDRESS='from@example.org',
+                 GMAIL_APP_PASSWORD='mock',RECIPIENT='recipient@example.org')
+        body=n.issue.issue_body(root,DAY,n.REPO)
+        with (patch.dict(os.environ,env,clear=True),patch.object(n,'ROOT',root),
+              patch.object(send,'datetime') as clock,patch.object(send,'archive_files',return_value={}) as files,
+              patch.object(send.subprocess,'check_output',return_value='a'*40),
+              patch.object(send,'store_file',return_value='https://example.org/daily'),
+              patch.object(n.issue,'publish',return_value=n.WEB+'/issues/8'),
+              patch.object(send,'api',return_value={'body':body}),
+              patch.object(send,'deliver') as deliver,patch('builtins.print')):
+            clock.now.return_value=NOW
+            send.run()
+            deliver.assert_called_once()
+            self.assertEqual(deliver.call_args.args[0]['To'],'recipient@example.org')
+            files.return_value={f'delivery/{DAY}.sent':'sha'}
+            send.run()
+            deliver.assert_called_once()
 
     def test_verification(self):
         self.assertEqual(n.clean('M7 전환 전망. 발주 미확인.'),'M7 전환 전망')

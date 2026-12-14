@@ -100,7 +100,6 @@ def deliver(mail, sender, password, day, report_name, test=False):
         refused = smtp.send_message(mail)
         if refused:
             raise RuntimeError('SMTP refusal')
-        print('Submission accepted. Test:',test,flush=True)
         if not test:
             create(prefix+'.sent',record)
     finally:
@@ -177,6 +176,7 @@ def run():
             sys.exit(1)
         mail = message(sender,recipient,parts,md,mode=='test')
         deliver(mail,sender,password,day,report.name,mode=='test')
+        print('SMTP accepted. Mode:',mode)
 
 
 if __name__ == '__main__':
