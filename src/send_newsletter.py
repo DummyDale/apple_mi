@@ -107,6 +107,7 @@ def deliver(mail, sender, password, day, report_name, test=False):
 
 
 def choose_day(mode, requested, now, event, marker=''):
+    requested = requested.strip()
     if mode == 'send':
         if requested or not 8 <= now.hour < 12:
             return None
@@ -115,7 +116,16 @@ def choose_day(mode, requested, now, event, marker=''):
         return now.date()
     if mode not in ('preview','test') or event != 'workflow_dispatch':
         raise ValueError('Unknown mode')
-    return date.fromisoformat(requested) if requested else now.date()
+    if not requested:
+        return now.date()
+    if re.fullmatch(r'[0-9]{8}', requested):
+        requested = f'{requested[:4]}-{requested[4:6]}-{requested[6:]}'
+    if re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', requested):
+        try:
+            return date.fromisoformat(requested)
+        except ValueError:
+            pass
+    raise news.ReportDayError('날짜를 YYYY-MM-DD 또는 YYYYMMDD 형식으로 입력하세요. 빈칸은 한국시간 오늘입니다.')
 
 
 def run():
@@ -138,13 +148,15 @@ def run():
     if day is None:
         print('Outside automatic send window or request date mismatch. No mail.')
         return
-    files = archive_files()
     if mode == 'send':
+        files = archive_files()
         if f'delivery/{day}.sent' in files:
             print('Already sent.'); return
         if f'delivery/{day}.claim' in files:
             raise RuntimeError('Indeterminate SMTP outcome. Check Sent before retrying')
     folder, report, raw, status, counts, batch = news.snapshot(root,day)
+    if mode != 'send':
+        files = archive_files()
     sha = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     body = news.issue.issue_body(root,day,news.REPO)
     if mode == 'send':
@@ -182,6 +194,9 @@ def run():
 if __name__ == '__main__':
     try:
         run()
+    except news.ReportDayError as error:
+        print(f'::error title=Apple MI 일보 날짜 확인::{error} 메일은 발송하지 않았습니다.')
+        sys.exit(1)
     except Exception as error:
         # Never echo SMTP responses, credentials or recipient addresses.
         import traceback

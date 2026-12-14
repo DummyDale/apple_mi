@@ -13,7 +13,7 @@ on:
         options: [preview, test, send]
         default: preview
       day:
-        description: Optional KST date for preview/test only (YYYY-MM-DD)
+        description: 일보 날짜 (한국시간 오늘은 빈칸, preview/test만 YYYY-MM-DD 또는 YYYYMMDD 입력 가능)
         required: false
         type: string
 permissions:

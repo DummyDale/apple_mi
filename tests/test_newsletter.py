@@ -88,6 +88,32 @@ class Newsletter(unittest.TestCase):
             self.assertEqual(next(mail.iter_attachments()).get_payload(decode=True),md.read_bytes())
             self.assertIn(b'multipart/alternative',mail.as_bytes())
 
+    def test_manual_date_inputs(self):
+        for mode in ('test', 'preview'):
+            for value in ('', '  ', '20261214', ' 2026-12-14 '):
+                self.assertEqual(send.choose_day(mode,value,NOW,'workflow_dispatch'),DAY)
+            for value in ('2026-02-30','2026-12','2026-W51-1','bad\n::error::'):
+                with self.assertRaises(n.ReportDayError) as exc:
+                    send.choose_day(mode,value,NOW,'workflow_dispatch')
+                self.assertNotIn(value,str(exc.exception))
+
+    def test_uncollected_date_stops_before_archive_or_smtp(self):
+        root=self.fixture()
+        env=dict(GITHUB_REF='refs/heads/main',GITHUB_REPOSITORY=n.REPO,MODE='test',
+                 REPORT_DAY='20261224',GITHUB_EVENT_NAME='workflow_dispatch')
+        with (patch.dict(os.environ,env,clear=True),patch.object(n,'ROOT',root),
+              patch.object(send,'archive_files') as archive,patch.object(send,'deliver') as deliver):
+            with self.assertRaisesRegex(n.ReportDayError, '2026-12-24.*2026-12-14'):
+                send.run()
+            archive.assert_not_called()
+            deliver.assert_not_called()
+
+    def test_missing_review_is_distinct(self):
+        root=self.fixture()
+        (root/'reports/daily/2026-12-14.md').unlink()
+        with self.assertRaisesRegex(n.ReportDayError, '분석 일보'):
+            n.snapshot(root,DAY)
+
     def test_snapshot_changed(self):
         root=self.fixture()
         (root/'exports'/str(DAY)/'news.jsonl').write_text('tampered')
