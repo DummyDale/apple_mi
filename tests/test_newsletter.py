@@ -88,6 +88,42 @@ class Newsletter(unittest.TestCase):
             self.assertEqual(next(mail.iter_attachments()).get_payload(decode=True),md.read_bytes())
             self.assertIn(b'multipart/alternative',mail.as_bytes())
 
+    def test_individual_cpi_release(self):
+        from src.check_report import article_url
+        base='https://www.bls.gov/news.release/archives/'
+        self.assertTrue(article_url(base+'cpi_12102026.htm'))
+        self.assertFalse(article_url(base))
+
+    def test_editorial_focus(self):
+        root=self.fixture()
+        file=root/'reports/daily/2026-12-14.md'
+        raw=file.read_text()
+        article='### 제품 전략'
+        panel=('### 부품 수요와 대응\n'
+               '- 예상 영향 — 기존 모델의 DDI 수요가 이어질 전망. [보도] [근거](https://example.org/a)\n'
+               '- 점검 포인트 — 초도 발주 시점과 수량을 비교. [보도] [근거](https://example.org/a)\n')
+        file.write_text(raw.replace(article,panel+article))
+        subject,html,plain=n.render(root,DAY,'a'*40,n.WEB+'/issues/8')
+        for part in (html,plain):
+            self.assertLess(part.index('당사 관점'),part.index('제품 전략'))
+            self.assertLess(part.index('예상 영향'),part.index('점검 포인트'))
+            self.assertEqual(part.count('초도 발주'),1)
+            self.assertEqual(part.count('기존 모델의 DDI'),1)
+            self.assertEqual(part.count('당사 관점'),1)
+        self.assertNotIn('당사 관점',subject)
+        self.assertNotIn('당사 관점',file.read_text())
+        self.assertEqual(n.clean('기존 관측 재확인. 기존 모델은 3월까지 판매.'),'기존 모델은 3월까지 판매')
+
+    def test_legacy_impact_promoted_only_once(self):
+        root=self.fixture()
+        for text in n.render(root,DAY,'a'*40,n.WEB+'/issues/8')[1:]:
+            self.assertEqual(text.count('판매 기간 연장 가능'),1)
+            self.assertLess(text.index('판매 기간 연장 가능'),text.index('제품 전략'))
+
+    def test_ignore_unreviewed_focus(self):
+        raw='- 예상 영향 — 출처 없음.\n### 수집 현황\n- 점검 포인트 — 제외 [링크](https://example.org/a)'
+        self.assertFalse(n.focus_rows(raw,[]))
+
     def test_manual_date_inputs(self):
         for mode in ('test', 'preview'):
             for value in ('', '  ', '20261214', ' 2026-12-14 '):
