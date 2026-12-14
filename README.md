@@ -1,6 +1,8 @@
 # Apple MI · 공개정보 모니터링
 
-iPhone, Mac, iPad 및 부품 공급망의 공개 신호를 매일 수집한다. 한국시간 06시 35분 예약이며 실제 시작은 지연될 수 있다.
+iPhone, Mac, iPad 및 부품 공급망의 공개 신호를 매일 수집한다. 한국시간 02:17 본수집, 06:17 증분 수집, 07:00 분석, 08:00 뉴스레터 발송 목표. 예약 실행은 지연될 수 있다.
+
+[뉴스레터 설정 및 복구](docs/newsletter.md) · [미리보기 및 테스트 발송](https://github.com/DummyDale/apple_mi/actions/workflows/newsletter.yml)
 
 - [최근 수집일과 상태](exports/latest.json) · [날짜별 목록](exports/index.json) · [실행 기록](https://github.com/DummyDale/apple_mi/actions/workflows/daily.yml)
 - [공급사와 주요 제조 지역](reference/suppliers.csv) · [사업장 상세](reference/facilities.csv) · [추가 근거](reference/updates.csv) · [출처](config/sources.json)

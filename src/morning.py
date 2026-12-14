@@ -17,7 +17,7 @@ def due(root, now, event):
     # A late scheduler must never replace the snapshot used by today's report.
     if latest_report(root, day) or (event == 'schedule' and not 2 <= now.hour < 7):
         return False
-    if event == 'push' and (root/'config/initial-run.txt').read_text().strip() != str(day):
+    if event == 'push' and (root/'config/initial-run.txt').read_text().split()[:1] != [str(day)]:
         return False
     path = root/'exports'/str(day)/'status.json'
     if not path.exists():

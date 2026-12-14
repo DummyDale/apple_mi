@@ -1,0 +1,96 @@
+import json
+import tempfile
+import unittest
+import zipfile
+from datetime import date, datetime
+from pathlib import Path
+from unittest.mock import patch
+
+from src import morning, newsletter as n, send_newsletter as send
+
+DAY = date(2026,12,14)
+NOW = datetime(2026,12,14,8,0,tzinfo=n.issue.KST)
+
+
+class Newsletter(unittest.TestCase):
+    def test_korean_window(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            self.assertTrue(morning.due(root,NOW.replace(hour=2),'schedule'))
+            self.assertFalse(morning.due(root,NOW,'schedule'))
+            folder=root/'exports'/str(DAY)
+            folder.mkdir(parents=True)
+            for hour,expected in [(2,True),(6,False)]:
+                (folder/'status.json').write_text(json.dumps(dict(coverage='ok',collected=NOW.replace(hour=hour).isoformat())))
+                self.assertEqual(morning.due(root,NOW.replace(hour=6),'schedule'),expected)
+            (root/'reports/daily').mkdir(parents=True)
+            (root/'reports/daily/2026-12-14.md').touch()
+            self.assertFalse(morning.due(root,NOW.replace(hour=6),'schedule'))
+
+    def test_no_old_or_early_send(self):
+        self.assertIsNone(send.choose_day('send','',NOW.replace(hour=7),'schedule'))
+        self.assertIsNone(send.choose_day('send','',NOW.replace(hour=12),'schedule'))
+        self.assertIsNone(send.choose_day('send','2026-12-13',NOW,'workflow_dispatch'))
+        self.assertIsNone(send.choose_day('send','',NOW,'push','2026-12-13'))
+        self.assertEqual(send.choose_day('send','',NOW,'push',str(DAY)),DAY)
+
+    def test_report(self):
+        root=n.ROOT
+        if not (root/'reports/daily/2026-12-14.md').exists():
+            self.skipTest('Historical sample absent')
+        result=n.render(root,DAY,'a'*40,n.WEB+'/issues/8',n.WEB+'/archive.zip')
+        for part in result:
+            self.assertNotIn('미확인',part)
+            self.assertNotIn('확인 필요',part)
+            self.assertNotIn('기사 분석 전',part)
+        html=result[1]
+        self.assertLess(html.index('당일 자료 ZIP'),html.index('208건'))
+        self.assertIn('보도',html)
+        self.assertIn('하반기',html)
+        self.assertNotIn('<script',html)
+        with tempfile.TemporaryDirectory() as tmp:
+            md,z=n.package(root,DAY,Path(tmp))
+            before=z.read_bytes()
+            n.package(root,DAY,Path(tmp))
+            self.assertEqual(before,z.read_bytes())
+            with zipfile.ZipFile(z) as bundle:
+                self.assertIsNone(bundle.testzip())
+                self.assertEqual(set(bundle.namelist()),set(n.FILES)|{md.name,'events.jsonl','analysis_prompt.md'})
+            mail=send.message('a@example.org','b@example.org',result,md,True)
+            self.assertIn('[TEST]',mail['Subject'])
+            self.assertEqual(next(mail.iter_attachments()).get_payload(decode=True),md.read_bytes())
+            self.assertIn(b'multipart/alternative',mail.as_bytes())
+
+    def test_verification(self):
+        self.assertEqual(n.clean('M7 전환 전망. 발주 미확인.'),'M7 전환 전망')
+        self.assertEqual(n.clean('공급사는 A라는 보도가 있으나 사실이 아닐 수 있음.'),'')
+        self.assertFalse(n.sources('[나](javascript:alert) [링크](https://a:b@example.org)'))
+        with self.assertRaises(ValueError):
+            send.address('a@example.org,b@example.org')
+
+    @patch('src.send_newsletter.create')
+    @patch('src.send_newsletter.smtplib.SMTP_SSL')
+    def test_duplicate_claim(self,smtp,create):
+        create.side_effect=RuntimeError()
+        with self.assertRaises(RuntimeError):
+            send.deliver(None,'a@example.org','mock',DAY,'file')
+        smtp.return_value.send_message.assert_not_called()
+
+    @patch('src.send_newsletter.create')
+    @patch('src.send_newsletter.smtplib.SMTP_SSL')
+    def test_submission(self,smtp,create):
+        smtp.return_value.send_message.return_value={}
+        send.deliver(None,'a@example.org','mock',DAY,'file',True)
+        create.assert_not_called()
+        send.deliver(None,'a@example.org','mock',DAY,'file')
+        self.assertEqual([i.args[0] for i in create.call_args_list],
+                         ['delivery/2026-12-14.claim','delivery/2026-12-14.sent'])
+
+    @patch('src.send_newsletter.create')
+    @patch('src.send_newsletter.smtplib.SMTP_SSL')
+    def test_unknown_outcome(self,smtp,create):
+        smtp.return_value.send_message.side_effect=TimeoutError()
+        with self.assertRaises(TimeoutError):
+            send.deliver(None,'a@example.org','mock',DAY,'file')
+        self.assertEqual(create.call_count,1)
+        self.assertEqual(smtp.return_value.send_message.call_count,1)
