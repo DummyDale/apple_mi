@@ -13,6 +13,9 @@ def article_url(value):
     try:
         parsed = urlsplit(value)
         path = parsed.path.strip('/')
+        # A dated BLS release is an individual document under /archives/.
+        if parsed.netloc == 'www.bls.gov' and re.fullmatch(r'news.release/archives/cpi_[0-9]{8}\.htm', path):
+            return parsed.scheme == 'https'
         return bool(parsed.scheme == 'https' and parsed.hostname and parsed.username is None
                     and parsed.password is None and path and parsed.hostname != 'news.google.com'
                     and not re.search(r'(?:^|/)(?:archives?|category|tags?)(?:/|$)', path, re.I))

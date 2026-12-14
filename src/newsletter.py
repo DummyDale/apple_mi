@@ -20,7 +20,7 @@ WEB = 'https://github.com/' + REPO
 ARCHIVE = 'mail-archive'
 LINK = re.compile(r'\[([^\]\n]+)\]\(<?(https://[^\s<>()]+)>?\)')
 GRADE = re.compile(r'\[(공식|보도|리포트|루머|추정|전망)\]')
-NOISE = re.compile(r'미확인|확인되지|확인 안|불확실한 정보|확인할 수 없|사실이 아닐|팩트가 아닐|확인 필요|미검토|미열람|추가 확인|근거 부족|수치표 제외|새 소식 없음|근거 미공개|추가 검증 필요|사실 여부|수집 (?:기사|건수|현황)|(?:기사|수집|검토|기타)\s*\d+건')
+NOISE = re.compile(r'기존 관측 재확인|미확인|확인되지|확인 안|불확실한 정보|확인할 수 없|사실이 아닐|팩트가 아닐|확인 필요|미검토|미열람|추가 확인|근거 부족|수치표 제외|새 소식 없음|근거 미공개|추가 검증 필요|사실 여부|수집 (?:기사|건수|현황)|(?:기사|수집|검토|기타)\s*\d+건')
 FILES = ('news.jsonl', 'headlines.jsonl', 'review.md', 'status.json')
 
 
@@ -99,6 +99,28 @@ def sources(line):
     return links
 
 
+FOCUS = re.compile(r'^[-*+]\s+\*{0,2}(예상 영향|점검 포인트|대응 제안)\*{0,2}\s*[—–-]\s*(.+)')
+
+
+def focus_rows(raw, entries):
+    """Use the author's analysis in both email formats, never infer a supply award."""
+    rows = {}
+    for line in issue.REVIEW_NOTES.split(raw, maxsplit=1)[0].splitlines():
+        match = FOCUS.match(line.strip())
+        if match:
+            label, content = match.groups()
+            text, links = clean(content), sources(content)
+            if text and links:
+                rows.setdefault(label, (text, links))
+    if not rows:
+        # Older editions have only per-story analysis. Promote it once.
+        for entry in entries:
+            if entry['impact']:
+                rows['예상 영향'] = (entry['impact'], entry['links'])
+                break
+    return rows
+
+
 def items(raw):
     main = issue.REVIEW_NOTES.split(raw, maxsplit=1)[0].strip()
     blocks, current, section = [], None, '주요 변화'
@@ -127,6 +149,8 @@ def items(raw):
         if line.startswith('**') and line.endswith('**') and not LINK.search(line):
             current = dict(section=section,title=clean(line),fact='',impact='',links=[],grade=[])
             blocks.append(current)
+            continue
+        if FOCUS.match(line):
             continue
         if not line.startswith(('- ','* ','+ ')):
             continue
@@ -182,6 +206,23 @@ def render(root, day, sha, issue_url, zip_url=None):
     body += row('<div style="color:#1b61bc;font-size:13px;font-weight:bold;margin-bottom:10px">'+('긴급 · ' if urgent else '')+'오늘의 핵심</div>'
                 +f'<div style="font-size:24px;line-height:1.47;font-weight:bold;color:#10294b;letter-spacing:-0.6px">{h(lead)}</div>',
                 'background:#eff5fe;padding-top:23px;padding-bottom:25px')
+    focus = focus_rows(raw, entries)
+    if focus:
+        lines += ['', '당사 관점']
+        panel = '<div style="font-size:14px;font-weight:bold;color:#085d60">당사 관점</div>'
+        references = {}
+        for label, (text, links) in focus.items():
+            lines.append(label+' — '+text)
+            panel += ('<div style="margin-top:9px;color:#17374a;line-height:1.65">'
+                      f'<strong style="color:#085d60">{h(label)}</strong> &nbsp;{h(text)}</div>')
+            for name, url in links:
+                references.setdefault(url, name)
+        refs = list(references.items())[:3]
+        panel += '<div style="margin-top:10px;font-size:12px">관련 보도·자료 &nbsp; ' + ' · '.join(
+            anchor(name, url, '#12666c') for url, name in refs) + '</div>'
+        lines += [name+' '+url for url,name in refs]
+        body += row(panel, 'background:#eaf6f4;border-top:1px solid #c5e4df;padding-top:17px;padding-bottom:19px')
+    promoted = {text for text, links in focus.values()}
     section = None
     count = 0
     for item in entries:
@@ -201,7 +242,7 @@ def render(root, day, sha, issue_url, zip_url=None):
         if heading:
             card += f'<div style="margin-top:7px;color:#293e58">{h(fact)}</div>'
             lines.append(fact)
-        if item['impact'] and item['impact'] != fact:
+        if item['impact'] and item['impact'] != fact and item['impact'] not in promoted:
             card += '<div style="margin:9px 0 0;border-left:3px solid #4986d6;padding-left:11px;color:#154a89">'+h(item['impact'])+'</div>'
             lines.append(item['impact'])
         links = dict((url,name) for name,url in item['links'])
