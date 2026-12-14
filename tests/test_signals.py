@@ -38,3 +38,13 @@ class Signals(unittest.TestCase):
             self.assertEqual(article['product'], ['services'])
             self.assertEqual(article['axis'], 'strategy')
         self.assertEqual(classify('sample', 'Apple TV+ trailer', 'production', matcher)['review'], 1)
+
+    def test_component_context(self):
+        for title in ('TSMC 2nm fab', 'Qualcomm earnings', 'Broadcom earnings', 'National Assembly session'):
+            self.assertEqual(signals(title, '')['components'], [], title)
+        for title in ('Border crossing', 'recorder issue', 'cramped office', 'resupply mission'):
+            self.assertEqual(signals(title, '')['axis'], 'other', title)
+        self.assertIn('soc', signals('TSMC 2nm fab', 'iPad chip')['components'])
+        self.assertIn('modem_rf', signals('Broadcom earnings', 'baseband orders')['components'])
+        self.assertIn('ems', signals('New assembly plant', '')['components'])
+        self.assertEqual(signals('Supplier ramps orders', '')['axis'], 'vendor')

@@ -51,3 +51,29 @@ python src/status.py
 | 벤더 | Battery | 사건 추적. 설정한 KST 종료일 다음 날부터 제외 |
 
 검색당 목표는 80건 이하다. 피드 원항목이 100개 이상이면 상태에 `saturated: true`를 표시한다. 신규 저장 건수와 구분한다.
+
+## 원문 링크 상태
+
+origin_resolved는 이번 실행에서 직접 기사 주소를 저장한 신규 레코드 수다. origin_relay_skipped는 기존 origin_failed와 같은 값(신규 수 − origin_resolved)이다. 중계 경로 외에도 홈페이지·목록 등 직접 기사 주소가 비어 있는 항목을 포함하므로 Google 중계만의 건수로 해석하지 않는다.
+
+## 출처·사건 분류
+
+신규 news 레코드의 tier는 확인된 발행 도메인 기준 primary / research / press / unrated이며, evidence_level은 공식 / 리포트 / 보도 / 루머의 자동 검토 초안이다. 미등록·중계 출처는 보수적으로 처리한다. 같은 제목이 여러 번 실려도 독립 근거 수를 뜻하지 않는다.
+
+title_key는 매체 접미사·띄어쓰기·문장부호를 정규화한 제목의 해시다. event_key는 날짜·축·제품·title_key가 일치하는 보수적인 재인용 후보 묶음이다. 제목이 다른 동일 사건은 편집 단계에서 확인한다. outlets는 수집 시점까지 같은 날 같은 묶음에서 관측된 매체 도메인(없으면 피드 매체명)의 배열이다. 지난 레코드는 소급 수정하지 않는다.
+
+## 수치 파일
+
+새 배치의 metrics.jsonl에는 공식 수치만 저장한다. 같은 관측값은 최초 수집 또는 정정 때만 추가한다. 하루에 변화가 없으면 빈 파일이 정상이다. status.json의 metric_sources는 자동 조회 상태이고 new_metrics는 검증된 제품별 수치도 포함한 신규 버전 수다. 수치 출처 장애가 뉴스 coverage를 바꾸지 않는다.
+
+| 필드 | 의미 |
+|---|---|
+| schema, id, version, previous | 스키마 1. 출처·기업·지표·제품·지역·기간·단위를 식별하며 정정 시 이전 버전을 참조 |
+| source, url, observed | mops 또는 apple_ir, 공식 근거 URL, 타임존 포함 수집 시각 |
+| entity, metric, product, region | 종목 코드, revenue, 제품 또는 all, global(연결 기준) |
+| period, period_type, period_end | YYYY-MM 또는 FYyyyy-Qn, month 또는 fiscal_quarter, 종료일 |
+| value, unit, currency, evidence_level | 십진 문자열, currency_unit, TWD 또는 USD, 공식 |
+
+MOPS는 TWSE 공개 월매출에서 2330·2317·2382·3008·4938의 당월 금액(천 대만달러)을 대만달러로 환산한다. 자료년월은 민국 연도 기준이다. 연결 매출 중 Apple 기여분을 추정하지 않는다.
+
+Apple은 Company News에서 최신 분기 실적 발표를 찾아 회계기간과 발표문에 명시된 연결 매출(발표 정밀도)을 읽는다. 제품별 매출은 공식 재무표의 3개월 열을 확인한 reference/apple_ir_categories.csv에서 보완한다. 새 분기의 제품별 수치는 재무표 검증 후 추가한다. 본문과 PDF 원본은 저장하지 않는다.

@@ -43,7 +43,7 @@
     "India": [
       "en-IN",
       "IN",
-      "(\"Tata Electronics\" OR Foxconn) (Hosur OR Sriperumbudur OR Devanahalli) (Apple OR iPhone)"
+      "(\"Tata Electronics\" OR \"Foxconn India\" OR Hosur OR Sriperumbudur OR Devanahalli) (Apple OR iPhone)"
     ],
     "Vietnam": [
       "vi",
@@ -133,17 +133,17 @@
     "Sales iPhone": [
       "en-US",
       "US",
-      "iPhone (shipments OR sell-through OR \"market share\") (Counterpoint OR IDC OR Canalys OR Omdia)"
+      "iPhone (sales OR shipments OR sell-through OR \"market share\" OR demand OR orders OR \"build plan\")"
     ],
     "Sales Mac": [
       "en-US",
       "US",
-      "(MacBook OR iMac OR \"Mac shipments\") (shipments OR sell-through OR \"market share\") (Counterpoint OR IDC OR Canalys OR Omdia)"
+      "(MacBook OR iMac OR \"Mac mini\" OR \"Mac shipments\") (sales OR shipments OR sell-through OR \"market share\" OR demand OR orders OR \"build plan\")"
     ],
     "Sales iPad": [
       "en-US",
       "US",
-      "iPad (shipments OR sell-through OR \"market share\") (Counterpoint OR IDC OR Canalys OR Omdia)"
+      "iPad (sales OR shipments OR sell-through OR \"market share\" OR demand OR orders OR \"build plan\")"
     ]
   },
   "search_expires": {
@@ -152,5 +152,10 @@
   },
   "undated_ok": [
     "Nikkei Asia"
-  ]
+  ],
+  "search_window": {
+    "Sales iPhone": "1d",
+    "Sales Mac": "1d",
+    "Sales iPad": "1d"
+  }
 }

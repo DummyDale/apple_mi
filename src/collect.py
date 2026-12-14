@@ -11,9 +11,13 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
 if __package__:
+    from .metrics import fetch_metrics, save_metrics
+    from .evidence import evidence, attach_outlets
     from .coverage_rules import coverage as batch_coverage
     from .signals import PROMO, signals
 else:
+    from metrics import fetch_metrics, save_metrics
+    from evidence import evidence, attach_outlets
     from coverage_rules import coverage as batch_coverage
     from signals import PROMO, signals
 
@@ -149,7 +153,7 @@ def sources(day=None):
         if expires and day.isoformat() > expires:
             continue
         feeds['Search/'+name]='https://news.google.com/rss/search?'+urlencode(
-         dict(q=query+' when:7d',hl=lang,gl=country,ceid=country+':'+lang.split('-')[0]))
+         dict(q=query+' when:'+cfg.get('search_window', {}).get(name, '7d'),hl=lang,gl=country,ceid=country+':'+lang.split('-')[0]))
     return feeds
 def fetch(pair):
     name,base=pair
@@ -178,7 +182,7 @@ def rows(path):
             for line in f:
                 if line.strip():yield json.loads(line)
 
-def record(out,results,now):
+def record(out,results,now,metric_batch=None):
     m=Matcher()
     day=now.date().isoformat()
     run=now.isoformat(timespec='seconds')
@@ -197,6 +201,7 @@ def record(out,results,now):
             history[a['id']]=a
             seen.add((a['id'],a['version']))
     today=list(rows(folder/'news.jsonl'))
+    new_articles = []
     stats={}; added=0
     origin_resolved = 0
     for name,items,err in results:
@@ -219,13 +224,21 @@ def record(out,results,now):
             origin_resolved += bool(origin['origin_url'])
             a=dict(**origin, id=key,version=version,previous=history.get(key,{}).get('version'),observed=run,
                    feed_date=date or None,feed=name,publisher=publisher,title=title,url=link,**tags)
+            a.update(evidence(a))
+            new_articles.append(a)
             today.append(a);history[key]=a;seen.add((key,version))
             stat['added']+=1;added+=1
+    attach_outlets(today, new_articles)
     # Chronological append order preserves corrections. Search links can repeat the same original claim.
     write(folder/'news.jsonl',''.join(dump(a)+'\n' for a in today))
     coverage = batch_coverage(stats)
     info=dict(schema=1,day=day,collected=run,coverage=coverage,new_this_run=added,
               day_records=len(today),sources=stats,origin_resolved=origin_resolved,origin_failed=added-origin_resolved)
+    info['origin_relay_skipped'] = info['origin_failed']
+    if metric_batch is not None:
+        records, metric_status = metric_batch
+        info['metric_sources'] = metric_status
+        info['new_metrics'] = save_metrics(out, day, run, records)
     write(folder/'status.json',json.dumps(info,ensure_ascii=False,indent=2)+'\n')
     # One headline per publisher/date in the reading list for repeated titles.
     unique={}; latest_ids={a['id']:a for a in today}
@@ -251,7 +264,7 @@ def record(out,results,now):
         lines.append('- '+a['id']+' · '+(a['feed_date'] or '날짜 미상')[:10]+' · '+re.sub(r'[^\w .가-힣-]','',a['publisher'])+' · '+','.join(a['tags'])+' · ['+title+'](<'+a['url']+'>)')
     write(folder/'review.md','\n'.join(lines)+'\n')
     for f in sorted(out.glob('????-??-??/news.jsonl')):
-        files={x.name:hashlib.sha256(x.read_bytes()).hexdigest() for x in f.parent.iterdir() if x.name in ('news.jsonl','status.json','review.md','headlines.jsonl')}
+        files={x.name:hashlib.sha256(x.read_bytes()).hexdigest() for x in f.parent.iterdir() if x.name in ('news.jsonl','status.json','review.md','headlines.jsonl','metrics.jsonl')}
         index.append(dict(day=f.parent.name,sha256=files))
     write(out/'index.json',json.dumps(dict(schema=1,latest=day,days=index),indent=2)+'\n')
     write(out/'latest.json',dump(dict(day=day,collected=run,coverage=coverage,records=len(today),batch=sha(dump(index[-1]))[:16]))+'\n')
@@ -260,5 +273,6 @@ def record(out,results,now):
 if __name__=='__main__':
     with ThreadPoolExecutor(max_workers=4) as pool:
         results=list(pool.map(fetch,sources().items()))
-    report=record(ROOT/'exports',results,datetime.now(KST))
+    metrics = fetch_metrics()
+    report=record(ROOT/'exports',results,datetime.now(KST),metrics)
     print(json.dumps(report,ensure_ascii=False,indent=2))
