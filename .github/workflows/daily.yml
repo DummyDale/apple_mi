@@ -1,7 +1,7 @@
 name: Daily public news
 on:
   schedule:
-    - cron: '35 21 * * *' # 06:35 Asia/Seoul the next day
+    - cron: '17 17,21 * * *' # 02:17 and 06:17 KST
   workflow_dispatch:
     inputs:
       publish_existing:
@@ -32,11 +32,12 @@ jobs:
       - name: Collect public feeds
         if: ${{ !inputs.publish_existing }}
         run: |
-          today=$(TZ=Asia/Seoul date +%F)
-          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] && [ -f "exports/$today/status.json" ] && python3 src/status.py; then
-            echo "Already collected $today. Use manual dispatch for a refresh."
-          else
+          due=$(python3 src/morning.py)
+          if [ "$due" = yes ]; then
             python3 src/collect.py
+          else
+            echo "skip_publish=yes" >> "$GITHUB_ENV"
+            echo "Outside collection window or already collected."
           fi
       - name: Save new records
         if: ${{ !inputs.publish_existing }}
@@ -55,8 +56,10 @@ jobs:
           done
           exit 1
       - name: Publish daily news issue
+        if: ${{ env.skip_publish != 'yes' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 src/daily_issue.py --publish
       - name: Flag incomplete coverage
+        if: ${{ env.skip_publish != 'yes' }}
         run: python3 src/status.py
