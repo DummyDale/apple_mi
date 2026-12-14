@@ -256,6 +256,12 @@ def render(root, day, sha, issue_url, zip_url=None):
     body += row('<b style="color:#10294b">오늘의 자료</b><div style="margin:10px 0">'+controls+'</div><div style="color:#566c85;font-size:12px">비공개 저장소 · GitHub 로그인 필요</div>', 'padding-top:20px;padding-bottom:22px')
     time = datetime.fromisoformat(status['collected']).astimezone(issue.KST)
     footer = f"수집 {time:%H:%M} KST · {issue.COVERAGE[status['coverage']]} · 누적 {status['day_records']}건"
+    if status.get('window_start') and status.get('window_end'):
+        start, end = (datetime.fromisoformat(status[k]).astimezone(issue.KST)
+                      for k in ('window_start','window_end'))
+        footer += f' · 검색 기간 {start:%m/%d %H:%M} ~ {end:%m/%d %H:%M} KST'
+    if 'GPT 보완 검색 1회' in raw or 'GPT recovery' in status.get('sources', {}):
+        footer += ' · GPT 보완 검색 1회'
     split = '　'.join(f'{v} {counts[k]}건' for k,v in [('strategy','전략'),('market','시장'),('vendor','공급망'),('other','기타')])
     body += row(f'{footer}<br>{split}', 'background:#edf2f8;color:#50667e;font-size:12px;line-height:1.9;padding-top:15px;padding-bottom:15px')
     lines += ['']+[name+' '+url for name,url in buttons]+['',footer,split]

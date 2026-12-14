@@ -1,16 +1,16 @@
 name: Daily public news
 on:
   schedule:
-    - cron: '17 17,21 * * *' # 02:17 and 06:17 KST
+    - cron: '0 21 * * 0-4' # Mon-Fri 06:00 KST
+  push:
+    branches: [main]
+    paths: ['reports/recovery/*.json']
   workflow_dispatch:
     inputs:
       publish_existing:
         description: Publish today's existing collection without fetching again
         type: boolean
         default: false
-  push:
-    branches: [main]
-    paths: ['config/initial-run.txt']
 permissions:
   contents: write
   issues: write
@@ -29,9 +29,16 @@ jobs:
           persist-credentials: false
       - name: Test
         run: python3 -m unittest discover -s tests -v
-      - name: Collect public feeds
+      - name: Collect once or import saved recovery metadata offline
         if: ${{ !inputs.publish_existing }}
         run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            imported=$(python3 src/recovery.py)
+            if [ "$imported" != yes ]; then
+              echo "skip_publish=yes" >> "$GITHUB_ENV"
+            fi
+            exit 0
+          fi
           due=$(python3 src/morning.py)
           if [ "$due" = yes ]; then
             python3 src/collect.py
