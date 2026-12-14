@@ -141,6 +141,35 @@ class Newsletter(unittest.TestCase):
             send.run()
             deliver.assert_called_once()
 
+    def test_mailbox_diagnostics_do_not_echo_input(self):
+        self.assertEqual(send.address('  user+mi@example.org  '),'user+mi@example.org')
+        for value in ('', 'nobody', 'one@example.org;two@example.org', '지정 <a@example.org>',
+                      'user@ example.org', 'bad\n::error::bad@example.org', '"user@example.org"'):
+            with self.assertRaises(send.MailboxError) as err:
+                send.validate({'GMAIL_ADDRESS': value, 'APPLE_MI_TEST_RECIPIENT': 'ok@example.org'})
+            diagnostic = str(err.exception)
+            self.assertIn('GMAIL_ADDRESS', diagnostic)
+            self.assertNotIn('APPLE_MI_TEST_RECIPIENT',diagnostic)
+            self.assertNotIn('example.org',diagnostic)
+            self.assertNotIn('\n',diagnostic)
+            if value:
+                self.assertNotIn(value,diagnostic)
+
+    def test_test_and_production_mailbox_names(self):
+        root = self.fixture()
+        for mode,key in [('test','APPLE_MI_TEST_RECIPIENT'),('send','APPLE_MI_RECIPIENT')]:
+            env=dict(GITHUB_REF='refs/heads/main',GITHUB_REPOSITORY=n.REPO,MODE=mode,
+                     GITHUB_EVENT_NAME='workflow_dispatch',GMAIL_ADDRESS='from@example.org',
+                     GMAIL_APP_PASSWORD='mock',RECIPIENT='to@example.org,another@example.org')
+            with (patch.dict(os.environ,env,clear=True),patch.object(n,'ROOT',root),
+                  patch.object(send,'datetime') as clock,patch.object(send,'archive_files',return_value={}),
+                  patch.object(send,'deliver') as deliver,patch.object(send,'store_file') as store):
+                clock.now.return_value=NOW
+                with self.assertRaisesRegex(send.MailboxError,key):
+                    send.run()
+                deliver.assert_not_called()
+                store.assert_not_called()
+
     def test_verification(self):
         self.assertEqual(n.clean('M7 전환 전망. 발주 미확인.'),'M7 전환 전망')
         self.assertEqual(n.clean('공급사는 A라는 보도가 있으나 사실이 아닐 수 있음.'),'')

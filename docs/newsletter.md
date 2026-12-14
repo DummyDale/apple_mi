@@ -18,6 +18,10 @@
 3. 회사의 자료 반입 및 메일 정책에 맞는 경우 APPLE_MI_RECIPIENT 등록. 정식 발송 중단은 이 값 삭제. 주소는 하나만 허용.
 4. preview는 발송 없이 mail-archive 브랜치의 previews 폴더에 HTML 저장. 실행 로그에 경로 표시. send는 날짜를 비우고 한국시간 08시부터 정오 전까지 당일분만 처리.
 
+## 주소 확인
+
+[Apple MI address check](https://github.com/DummyDale/apple_mi/actions/workflows/mail-address-check.yml)의 Run workflow에서 main 선택. 발신·테스트·정식 주소의 형식만 검사하며 Gmail 로그인과 발송은 하지 않음. 각 Secret의 값에는 이메일 주소 한 개만 입력. 이름, 따옴표, 쉼표, 세미콜론, 추가 주소 제외. 주소 검사에서는 세 설정을 모두 확인하며 실제 test 실행에는 발신·테스트 주소만 사용.
+
 ## 동작 및 복구
 
 - 수집 요청 파일 config/initial-run.txt에는 한국 날짜 및 선택적인 회차 표시만 기록. 당일 발행한 일보가 있으면 자동 재수집 금지. 두 차례 수집은 기사 ID와 버전으로 중복 제거.

@@ -17,8 +17,10 @@ from pathlib import Path
 
 if __package__:
     from . import newsletter as news
+    from .mail_addresses import MailboxError, address, validate
 else:
     import newsletter as news
+    from mail_addresses import MailboxError, address, validate
 
 GH = 'repos/' + news.REPO
 KST = news.issue.KST
@@ -57,12 +59,6 @@ def store_file(path, data, files):
         if create(path,data)['content']['sha'] != digest:
             raise RuntimeError('Archive digest mismatch')
     return news.WEB+'/blob/'+news.ARCHIVE+'/'+path
-
-
-def address(value):
-    if not re.fullmatch(r'[a-zA-Z0-9_.+%-]+@[a-zA-Z0-9.-]+\.[A-Za-z]{2,}',value):
-        raise ValueError('Single mailbox required')
-    return value
 
 
 def message(sender, recipient, parts, md, test=False):
@@ -155,6 +151,13 @@ def run():
         if f'delivery/{day}.claim' in files:
             raise RuntimeError('Indeterminate SMTP outcome. Check Sent before retrying')
     folder, report, raw, status, counts, batch = news.snapshot(root,day)
+    if mode in ('test', 'send'):
+        field = 'APPLE_MI_TEST_RECIPIENT' if mode == 'test' else 'APPLE_MI_RECIPIENT'
+        boxes = validate({'GMAIL_ADDRESS': env.get('GMAIL_ADDRESS',''), field: env.get('RECIPIENT','')})
+        sender, recipient = boxes['GMAIL_ADDRESS'], boxes[field]
+        password = env.get('GMAIL_APP_PASSWORD','').replace(' ','')
+        if not password:
+            raise MailboxError('GMAIL_APP_PASSWORD 설정이 비어 있습니다.')
     if mode != 'send':
         files = archive_files()
     sha = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
@@ -180,12 +183,6 @@ def run():
             path = 'previews/'+report.stem+'-'+sha[:10]+'.html'
             print('HTML preview:',store_file(path,parts[1].encode(),files))
             return
-        sender = env.get('GMAIL_ADDRESS','').strip()
-        password = env.get('GMAIL_APP_PASSWORD','').replace(' ','')
-        recipient = env.get('RECIPIENT','').strip()
-        if not (sender and password and recipient):
-            print('::error::Mail secrets incomplete. No message sent.')
-            sys.exit(1)
         mail = message(sender,recipient,parts,md,mode=='test')
         deliver(mail,sender,password,day,report.name,mode=='test')
         print('SMTP accepted. Mode:',mode)
@@ -194,6 +191,9 @@ def run():
 if __name__ == '__main__':
     try:
         run()
+    except MailboxError as error:
+        print(f'::error title=Apple MI 메일 설정 확인::{error} 메일은 발송하지 않았습니다.')
+        sys.exit(1)
     except news.ReportDayError as error:
         print(f'::error title=Apple MI 일보 날짜 확인::{error} 메일은 발송하지 않았습니다.')
         sys.exit(1)
