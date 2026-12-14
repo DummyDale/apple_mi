@@ -1,5 +1,5 @@
 """Collect public headline metadata. All labels are leads for human/AI review."""
-import csv, hashlib, html, json, re, sys, time
+import csv, hashlib, html, json, re, sys
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -11,9 +11,11 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
 if __package__:
+    from .business_days import window
     from .coverage_rules import coverage as batch_coverage
     from .signals import PROMO, signals
 else:
+    from business_days import window
     from coverage_rules import coverage as batch_coverage
     from signals import PROMO, signals
 
@@ -142,6 +144,10 @@ def classify(name,title,info,m):
     return dict(**labels, companies=firms,regions=areas,facilities=facilities,tags=tags,review=score)
 def sources(day=None):
     day = day or datetime.now(KST).date()
+    start, end = window(day)
+    # Relative RSS lookback is measured at request time. Allow for runner lag,
+    # then enforce the exact half-open interval locally.
+    hours = (end - start).days * 24 + 1
     cfg=json.loads((ROOT/'config/sources.json').read_text())
     feeds=cfg['feeds'].copy()
     for name,(lang,country,query) in cfg['search'].items():
@@ -149,24 +155,21 @@ def sources(day=None):
         if expires and day.isoformat() > expires:
             continue
         feeds['Search/'+name]='https://news.google.com/rss/search?'+urlencode(
-         dict(q=query+' when:7d',hl=lang,gl=country,ceid=country+':'+lang.split('-')[0]))
+         dict(q=query+f' when:{hours}h',hl=lang,gl=country,ceid=country+':'+lang.split('-')[0]))
     return feeds
 def fetch(pair):
     name,base=pair
-    for attempt in range(2):
-        try:
-            req=Request(base,headers={'User-Agent':'PublicNewsMonitor/1.0 (RSS reader)','Accept':'*/*'})
-            with urlopen(req,timeout=18) as f:
-                if urlsplit(f.url).scheme!='https':raise ValueError('redirect')
-                raw=f.read(LIMIT+1)
-            if len(raw)>LIMIT:raise ValueError('too large')
-            rows=list(parse_feed(name,raw,base))
-            if not rows or not any(t and url(l) for t,l,*_ in rows):raise ValueError('empty or invalid feed')
-            return name,rows,None
-        except Exception as e:
-            err='HTTP '+str(e.code) if isinstance(e,HTTPError) else type(e).__name__
-            if isinstance(e,HTTPError) and e.code in (401,403,404,429):break
-            if not attempt:time.sleep(2)
+    try:
+        req=Request(base,headers={'User-Agent':'PublicNewsMonitor/1.0 (RSS reader)','Accept':'*/*'})
+        with urlopen(req,timeout=18) as f:
+            if urlsplit(f.url).scheme!='https':raise ValueError('redirect')
+            raw=f.read(LIMIT+1)
+        if len(raw)>LIMIT:raise ValueError('too large')
+        rows=list(parse_feed(name,raw,base))
+        if not rows or not any(t and url(l) for t,l,*_ in rows):raise ValueError('empty or invalid feed')
+        return name,rows,None
+    except Exception as e:
+        err='HTTP '+str(e.code) if isinstance(e,HTTPError) else type(e).__name__
     return name,[],err
 
 def write(path,data):
@@ -178,8 +181,10 @@ def rows(path):
             for line in f:
                 if line.strip():yield json.loads(line)
 
-def record(out,results,now):
+def record(out,results,now,*,period=None):
     m=Matcher()
+    if period is not None:
+        start, end = period
     day=now.date().isoformat()
     run=now.isoformat(timespec='seconds')
     folder=out/day
@@ -209,7 +214,12 @@ def record(out,results,now):
             if not title or not link or date>run:
                 stat['rejected']+=1
                 continue
-            if date and (now-datetime.fromisoformat(date)).days>30:continue
+            if period is not None:
+                if not date or not start <= datetime.fromisoformat(date) < end:
+                    reason = 'undated' if not date else 'outside_window'
+                    stat[reason] = stat.get(reason, 0) + 1
+                    continue
+            elif date and (now-datetime.fromisoformat(date)).days>30:continue
             tags=classify(name,title,info,m)
             if not tags:continue
             key=sha(link)[:20]
@@ -226,6 +236,8 @@ def record(out,results,now):
     coverage = batch_coverage(stats)
     info=dict(schema=1,day=day,collected=run,coverage=coverage,new_this_run=added,
               day_records=len(today),sources=stats,origin_resolved=origin_resolved,origin_failed=added-origin_resolved)
+    if period is not None:
+        info.update(window_start=start.isoformat(), window_end=end.isoformat())
     write(folder/'status.json',json.dumps(info,ensure_ascii=False,indent=2)+'\n')
     # One headline per publisher/date in the reading list for repeated titles.
     unique={}; latest_ids={a['id']:a for a in today}
@@ -258,7 +270,14 @@ def record(out,results,now):
     return info
 
 if __name__=='__main__':
+    if __package__:
+        from .morning import due
+    else:
+        from morning import due
+    now = datetime.now(KST)
+    if not due(ROOT, now, 'schedule'):
+        sys.exit('No new collection due.')
     with ThreadPoolExecutor(max_workers=4) as pool:
-        results=list(pool.map(fetch,sources().items()))
-    report=record(ROOT/'exports',results,datetime.now(KST))
+        results=list(pool.map(fetch,sources(now.date()).items()))
+    report=record(ROOT/'exports',results,datetime.now(KST),period=window(now.date()))
     print(json.dumps(report,ensure_ascii=False,indent=2))

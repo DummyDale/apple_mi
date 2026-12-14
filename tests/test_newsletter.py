@@ -19,13 +19,15 @@ class Newsletter(unittest.TestCase):
     def test_korean_window(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
-            self.assertTrue(morning.due(root,NOW.replace(hour=2),'schedule'))
+            self.assertFalse(morning.due(root,NOW.replace(hour=2),'schedule'))
             self.assertFalse(morning.due(root,NOW,'schedule'))
             folder=root/'exports'/str(DAY)
             folder.mkdir(parents=True)
-            for hour,expected in [(2,True),(6,False)]:
+            self.assertTrue(morning.due(root,NOW.replace(hour=6),'schedule'))
+            for hour,expected in [(2,False),(6,False)]:
                 (folder/'status.json').write_text(json.dumps(dict(coverage='ok',collected=NOW.replace(hour=hour).isoformat())))
                 self.assertEqual(morning.due(root,NOW.replace(hour=6),'schedule'),expected)
+            (folder/'status.json').unlink()
             (root/'reports/daily').mkdir(parents=True)
             (root/'reports/daily/2026-12-14.md').touch()
             self.assertFalse(morning.due(root,NOW.replace(hour=6),'schedule'))
@@ -47,7 +49,8 @@ class Newsletter(unittest.TestCase):
             (root/sub).mkdir(parents=True)
         for path in ('docs/analysis_prompt.md','.github/daily-news-issue.md'):
             shutil.copy(n.ROOT/path, root/path)
-        status = dict(day=str(DAY),coverage='ok',day_records=1,collected=NOW.isoformat())
+        status = dict(day=str(DAY),coverage='ok',day_records=1,collected=NOW.isoformat(),
+                      window_start='2026-12-11T06:00:00+09:00',window_end='2026-12-14T06:00:00+09:00')
         (folder/'status.json').write_text(json.dumps(status))
         (folder/'news.jsonl').write_text('{"axis":"strategy","id":"id"}')
         (folder/'headlines.jsonl').write_text('{"id":"id"}')
@@ -70,6 +73,8 @@ class Newsletter(unittest.TestCase):
             self.assertNotIn('미확인',part)
             self.assertNotIn('확인 필요',part)
             self.assertNotIn('기사 분석 전',part)
+        for part in result[1:]:
+            self.assertIn('검색 기간 12/11 06:00 ~ 12/14 06:00 KST',part)
         html=result[1]
         self.assertLess(html.index('당일 자료 ZIP'),html.index('누적 1건'))
         self.assertIn('보도',html)

@@ -16,9 +16,11 @@ from email.utils import format_datetime, make_msgid
 from pathlib import Path
 
 if __package__:
+    from .business_days import business_day
     from . import newsletter as news
     from .mail_addresses import MailboxError, address, validate
 else:
+    from business_days import business_day
     import newsletter as news
     from mail_addresses import MailboxError, address, validate
 
@@ -105,7 +107,7 @@ def deliver(mail, sender, password, day, report_name, test=False):
 def choose_day(mode, requested, now, event, marker=''):
     requested = requested.strip()
     if mode == 'send':
-        if requested or not 8 <= now.hour < 12:
+        if requested or not 8 <= now.hour < 12 or not business_day(now.date()):
             return None
         if event == 'push' and marker.split()[:1] != [str(now.date())]:
             return None
