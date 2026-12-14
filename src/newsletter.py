@@ -24,10 +24,19 @@ NOISE = re.compile(r'미확인|확인되지|확인 안|불확실한 정보|확�
 FILES = ('news.jsonl', 'headlines.jsonl', 'review.md', 'status.json')
 
 
+class ReportDayError(ValueError):
+    """Safe, user-facing diagnostics using only parsed dates and fixed text."""
+
+
 def snapshot(root, day):
     folder = root/'exports'/str(day)
     index = json.loads((root/'exports/index.json').read_bytes())
-    entry = next(i for i in index['days'] if i['day'] == str(day))
+    entry = next((i for i in index['days'] if i['day'] == str(day)), None)
+    if entry is None:
+        latest = max((date.fromisoformat(i['day']) for i in index['days']), default=None)
+        hint = f'최근 수집일은 {latest}입니다.' if latest else '수집된 날짜가 없습니다.'
+        raise ReportDayError(f'{day} 수집 자료가 없습니다. {hint} '
+                             'Run workflow에서 날짜를 확인하세요. 빈칸은 한국시간 오늘입니다.')
     status = json.loads((folder/'status.json').read_bytes())
     batch = hashlib.sha256(json.dumps(entry, sort_keys=True, ensure_ascii=False,
                                       separators=(',', ':')).encode()).hexdigest()[:16]
@@ -42,10 +51,10 @@ def snapshot(root, day):
         raise ValueError('Record count mismatch')
     report = issue.latest_report(root, day)
     if not report or not report.is_file():
-        raise ValueError('Waiting for reviewed daily report')
+        raise ReportDayError(f'{day} 자료는 수집됐지만 분석 일보가 아직 없습니다. 일보 작성 후 실행하세요.')
     raw = report.read_text(encoding='utf-8')
     if batch not in raw or '기사 분석 전' in raw:
-        raise ValueError('Report must refer to the current reviewed batch')
+        raise ReportDayError(f'{day} 일보가 최신 수집본과 일치하지 않거나 분석 전입니다. 검토 후 실행하세요.')
     return folder, report, raw, status, Counter(i.get('axis','other') for i in records), batch
 
 
