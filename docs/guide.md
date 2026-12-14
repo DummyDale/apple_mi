@@ -1,6 +1,6 @@
 # 모니터링 안내
 
-Python 3.11 이상 표준 라이브러리로 동작한다. 한국시간 02:17과 06:17에 GitHub Actions로 수집한다. [오전 뉴스레터](newsletter.md) 참조. 수동 복구는 Actions → Daily public news → Run workflow에서 실행한다. 실행 자체가 누락되면 다음 실행에서 각 피드가 여전히 제공하는 기사만 복구할 수 있다.
+Python 3.11 이상 표준 라이브러리로 동작한다. 한국시간 02시와 06시에 수집 요청, 02:17과 06:17에 GitHub Actions로 누락을 보완한다. [오전 뉴스레터](newsletter.md) 참조. 수동 복구는 Actions → Daily public news → Run workflow에서 실행한다. 실행 자체가 누락되면 다음 실행에서 각 피드가 여전히 제공하는 기사만 복구할 수 있다.
 
 ## 근거와 한계
 
