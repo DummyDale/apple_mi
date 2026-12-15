@@ -1,4 +1,4 @@
-"""One scheduled collection during the 06 KST hour, including scheduler delays."""
+"""Decide whether today's feed collection may start on the latest main."""
 from datetime import datetime
 import os
 
@@ -13,9 +13,18 @@ else:
 def due(root, now, event):
     now = now.astimezone(KST)
     day = now.date()
-    if event not in ('schedule', 'workflow_dispatch') or now.hour != 6 or not business_day(day):
+    if not 6 <= now.hour < 8 or not business_day(day):
         return False
-    return not (latest_report(root, day) or (root/'exports'/str(day)/'status.json').exists())
+    if event == 'push':
+        request = root/'config/initial-run.txt'
+        if not request.is_file() or request.read_text(encoding='utf-8').strip() != str(day):
+            return False
+    elif event not in ('schedule', 'workflow_dispatch'):
+        return False
+    # A recovery file is handled offline. Never race it with a late feed run.
+    return not (latest_report(root, day)
+                or (root/'exports'/str(day)/'status.json').exists()
+                or (root/'reports/recovery'/f'{day}.json').exists())
 
 
 if __name__ == '__main__':

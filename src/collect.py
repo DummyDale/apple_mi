@@ -1,5 +1,5 @@
 """Collect public headline metadata. All labels are leads for human/AI review."""
-import csv, hashlib, html, json, re, sys
+import csv, hashlib, html, json, os, re, sys
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -142,12 +142,13 @@ def classify(name,title,info,m):
     if 'services' in labels['product'] and PROMO.search(title):
         score = 1
     return dict(**labels, companies=firms,regions=areas,facilities=facilities,tags=tags,review=score)
-def sources(day=None):
+def sources(day=None, *, requested_at=None):
     day = day or datetime.now(KST).date()
     start, end = window(day)
     # Relative RSS lookback is measured at request time. Allow for runner lag,
     # then enforce the exact half-open interval locally.
-    hours = (end - start).days * 24 + 1
+    lag = max(0, int((requested_at - end).total_seconds() // 3600)) if requested_at else 0
+    hours = (end - start).days * 24 + lag + 1
     cfg=json.loads((ROOT/'config/sources.json').read_text())
     feeds=cfg['feeds'].copy()
     for name,(lang,country,query) in cfg['search'].items():
@@ -275,9 +276,9 @@ if __name__=='__main__':
     else:
         from morning import due
     now = datetime.now(KST)
-    if not due(ROOT, now, 'schedule'):
+    if not due(ROOT, now, os.environ.get('GITHUB_EVENT_NAME', 'workflow_dispatch')):
         sys.exit('No new collection due.')
     with ThreadPoolExecutor(max_workers=4) as pool:
-        results=list(pool.map(fetch,sources(now.date()).items()))
+        results=list(pool.map(fetch,sources(now.date(), requested_at=now).items()))
     report=record(ROOT/'exports',results,datetime.now(KST),period=window(now.date()))
     print(json.dumps(report,ensure_ascii=False,indent=2))

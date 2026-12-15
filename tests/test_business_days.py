@@ -41,7 +41,7 @@ class Schedule(unittest.TestCase):
 
     def test_single_attempt(self):
         self.assertTrue(morning.due(self.root,self.now.astimezone(timezone.utc),'schedule'))
-        for hour in (2,5,7,8,11,15,20):
+        for hour in (2,5,8,11,15,20):
             self.assertFalse(morning.due(self.root,self.now.replace(hour=hour),'schedule'))
         folder=self.root/'exports/2026-12-28'
         folder.mkdir(parents=True)
@@ -50,6 +50,51 @@ class Schedule(unittest.TestCase):
         with patch.object(collect,'urlopen',side_effect=TimeoutError) as io:
             self.assertEqual(collect.fetch(('test','https://example.org'))[2],'TimeoutError')
             io.assert_called_once()
+
+    def test_request_must_be_for_today(self):
+        request = self.root/'config/initial-run.txt'
+        request.parent.mkdir()
+        self.assertFalse(morning.due(self.root, self.now, 'push'))
+        for value in ('inactive', '2026-12-27', '2026-12-29', '2026-12-28 retry', ''):
+            request.write_text(value)
+            self.assertFalse(morning.due(self.root, self.now, 'push'))
+        request.write_text('2026-12-28\n')
+        self.assertTrue(morning.due(self.root, self.now.astimezone(timezone.utc), 'push'))
+        with patch.dict(days.CALENDAR, extra=['2026-12-28']):
+            self.assertFalse(morning.due(self.root, self.now, 'push'))
+
+    def test_delayed_request_window(self):
+        (self.root/'config').mkdir()
+        (self.root/'config/initial-run.txt').write_text(str(self.now.date()))
+        for event in ('push', 'schedule', 'workflow_dispatch'):
+            for hour, minute, allowed in [(5,59,False),(6,0,True),(7,59,True),(8,0,False)]:
+                now = self.now.replace(hour=hour, minute=minute)
+                self.assertEqual(morning.due(self.root, now, event), allowed)
+        late = self.now.replace(hour=7, minute=59)
+        query = collect.sources(late.date(), requested_at=late)['Search/Sales iPad']
+        self.assertIn('when:98h', unquote_plus(query))
+        self.assertEqual(days.window(late.date())[1].hour, 6)
+
+    def test_no_second_collection_in_either_order(self):
+        day = str(self.now.date())
+        (self.root/'config').mkdir()
+        (self.root/'config/initial-run.txt').write_text(day)
+        status = self.root/'exports'/day/'status.json'
+        status.parent.mkdir(parents=True)
+        for first in ('push', 'schedule'):
+            self.assertTrue(morning.due(self.root, self.now, first))
+            for coverage in ('ok', 'partial', 'failed'):
+                status.write_text(json.dumps(dict(coverage=coverage)))
+                for event in ('push', 'schedule', 'workflow_dispatch'):
+                    self.assertFalse(morning.due(self.root, self.now.replace(hour=7), event))
+            status.unlink()
+        for path in ('recovery/2026-12-28.json', 'daily/2026-12-28-v2.md'):
+            saved = self.root/'reports'/path
+            saved.parent.mkdir(parents=True)
+            saved.touch()
+            for event in ('push', 'schedule', 'workflow_dispatch'):
+                self.assertFalse(morning.due(self.root, self.now.replace(hour=7), event))
+            saved.unlink()
 
     def test_boundary_filter(self):
         start,end = days.window(self.now.date())
