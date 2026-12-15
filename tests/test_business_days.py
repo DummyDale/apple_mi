@@ -41,7 +41,7 @@ class Schedule(unittest.TestCase):
 
     def test_single_attempt(self):
         self.assertTrue(morning.due(self.root,self.now.astimezone(timezone.utc),'schedule'))
-        for hour in (2,5,8,11,15,20):
+        for hour in (2,4,23):
             self.assertFalse(morning.due(self.root,self.now.replace(hour=hour),'schedule'))
         folder=self.root/'exports/2026-12-28'
         folder.mkdir(parents=True)
@@ -67,13 +67,16 @@ class Schedule(unittest.TestCase):
         (self.root/'config').mkdir()
         (self.root/'config/initial-run.txt').write_text(str(self.now.date()))
         for event in ('push', 'schedule', 'workflow_dispatch'):
-            for hour, minute, allowed in [(5,59,False),(6,0,True),(7,59,True),(8,0,False)]:
+            for hour, minute, allowed in [(5,29,False),(5,30,True),(5,37,True),(8,0,True),(23,29,True),(23,30,False)]:
                 now = self.now.replace(hour=hour, minute=minute)
                 self.assertEqual(morning.due(self.root, now, event), allowed)
         late = self.now.replace(hour=7, minute=59)
         query = collect.sources(late.date(), requested_at=late)['Search/Sales iPad']
-        self.assertIn('when:98h', unquote_plus(query))
+        self.assertIn('when:99h', unquote_plus(query))
         self.assertEqual(days.window(late.date())[1].hour, 6)
+        start, end=collect.feed_window(late.date())
+        self.assertEqual(start.isoformat(), '2026-12-24T05:30:00+09:00')
+        self.assertEqual(end.isoformat(), '2026-12-28T05:30:00+09:00')
 
     def test_no_second_collection_in_either_order(self):
         day = str(self.now.date())

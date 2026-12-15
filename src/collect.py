@@ -142,9 +142,14 @@ def classify(name,title,info,m):
     if 'services' in labels['product'] and PROMO.search(title):
         score = 1
     return dict(**labels, companies=firms,regions=areas,facilities=facilities,tags=tags,review=score)
+def feed_window(day):
+    # The supplementary feed snapshot closes before the 05:37 KST job.
+    return tuple(dt - timedelta(minutes=30) for dt in window(day))
+
+
 def sources(day=None, *, requested_at=None):
     day = day or datetime.now(KST).date()
-    start, end = window(day)
+    start, end = feed_window(day)
     # Relative RSS lookback is measured at request time. Allow for runner lag,
     # then enforce the exact half-open interval locally.
     lag = max(0, int((requested_at - end).total_seconds() // 3600)) if requested_at else 0
@@ -280,5 +285,5 @@ if __name__=='__main__':
         sys.exit('No new collection due.')
     with ThreadPoolExecutor(max_workers=4) as pool:
         results=list(pool.map(fetch,sources(now.date(), requested_at=now).items()))
-    report=record(ROOT/'exports',results,datetime.now(KST),period=window(now.date()))
+    report=record(ROOT/'exports',results,datetime.now(KST),period=feed_window(now.date()))
     print(json.dumps(report,ensure_ascii=False,indent=2))

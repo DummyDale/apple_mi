@@ -1,44 +1,9 @@
-name: Publish Apple MI analysis
+name: Archived public publish-analysis
 on:
-  push:
-    branches: [main]
-    paths: ['reports/daily/*.md']
   workflow_dispatch:
-    inputs:
-      day:
-        description: Analysis date in Korea (YYYY-MM-DD)
-        required: true
-        type: string
-permissions:
-  contents: read
-  issues: write
-concurrency:
-  group: public-feed-main
-  cancel-in-progress: false
+permissions: {}
 jobs:
-  publish:
-    if: github.ref == 'refs/heads/main'
+  archived:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: main
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Publish updated analysis
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REQUESTED_DAY: ${{ inputs.day }}
-          BEFORE_PUSH: ${{ github.event.before }}
-          AFTER_PUSH: ${{ github.sha }}
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-            python3 src/daily_issue.py --day "$REQUESTED_DAY" --publish
-          else
-            changed_reports=$(git diff --name-only --diff-filter=ACMR "$BEFORE_PUSH" "$AFTER_PUSH" -- reports/daily)
-            dates=$(sed -nE 's|^reports/daily/([0-9]{4}-[0-9]{2}-[0-9]{2})(-v[1-9][0-9]*)?\.md$|\1|p' <<< "$changed_reports" | sort -u)
-            for day in $dates; do
-              python3 src/daily_issue.py --day "$day" --publish
-            done
-          fi
+      - run: echo 'Retired. No publication or email delivery.'

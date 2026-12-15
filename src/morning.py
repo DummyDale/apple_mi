@@ -13,7 +13,7 @@ else:
 def due(root, now, event):
     now = now.astimezone(KST)
     day = now.date()
-    if not 6 <= now.hour < 8 or not business_day(day):
+    if not (5, 30) <= (now.hour, now.minute) < (23, 30) or not business_day(day):
         return False
     if event == 'push':
         request = root/'config/initial-run.txt'

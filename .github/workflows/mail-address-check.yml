@@ -1,27 +1,9 @@
-name: Apple MI address check
+name: Archived public mail-address-check
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/mail-address-check.yml'
-      - 'src/mail_addresses.py'
-permissions:
-  contents: read
+permissions: {}
 jobs:
-  validate:
-    if: github.ref == 'refs/heads/main'
+  archived:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - name: Offline tests
-        run: python3 -m unittest discover -s tests
-      - name: Validate mailbox format without login or mail delivery
-        env:
-          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
-          APPLE_MI_TEST_RECIPIENT: ${{ secrets.APPLE_MI_TEST_RECIPIENT }}
-          APPLE_MI_RECIPIENT: ${{ secrets.APPLE_MI_RECIPIENT }}
-        run: python3 -I src/mail_addresses.py
+      - run: echo 'Retired. No publication or email delivery.'

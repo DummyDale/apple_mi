@@ -1,19 +1,13 @@
 name: Daily public news
 on:
   schedule:
-    - cron: '0 21 * * 0-4' # Mon-Fri 06:00 KST
+    - cron: '37 20 * * 0-4' # 05:37 KST
   push:
     branches: [main]
-    paths: ['config/initial-run.txt', 'reports/recovery/*.json']
+    paths: ['config/initial-run.txt', '.github/workflows/daily.yml']
   workflow_dispatch:
-    inputs:
-      publish_existing:
-        description: Publish today's existing collection without fetching again
-        type: boolean
-        default: false
 permissions:
   contents: write
-  issues: write
 concurrency:
   group: public-feed-main
   cancel-in-progress: false
@@ -28,27 +22,17 @@ jobs:
           ref: main
           persist-credentials: false
       - name: Test
-        run: python3 -m unittest discover -s tests -v
-      - name: Collect once or import saved recovery metadata offline
-        if: ${{ !inputs.publish_existing }}
+        run: python3 -m unittest discover -s tests
+      - name: Check Korean business day and existing records
+        id: gate
         run: |
-          today=$(TZ=Asia/Seoul date +%F)
-          if [ -f "reports/recovery/$today.json" ]; then
-            imported=$(python3 src/recovery.py)
-            if [ "$imported" != yes ]; then
-              echo "skip_publish=yes" >> "$GITHUB_ENV"
-            fi
-            exit 0
-          fi
           due=$(python3 src/morning.py)
-          if [ "$due" = yes ]; then
-            python3 src/collect.py
-          else
-            echo "skip_publish=yes" >> "$GITHUB_ENV"
-            echo "No eligible request, outside collection window or already collected."
-          fi
-      - name: Save new records
-        if: ${{ !inputs.publish_existing }}
+          echo "due=$due" >> "$GITHUB_OUTPUT"
+      - name: Collect public metadata once
+        if: steps.gate.outputs.due == 'yes'
+        run: python3 src/collect.py
+      - name: Save only public exports
+        if: steps.gate.outputs.due == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -63,11 +47,6 @@ jobs:
             git fetch origin main && git rebase origin/main || exit 1
           done
           exit 1
-      - name: Publish daily news issue
-        if: ${{ env.skip_publish != 'yes' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 src/daily_issue.py --publish
-      - name: Flag incomplete coverage
-        if: ${{ env.skip_publish != 'yes' }}
+      - name: Flag coverage exceptions
+        if: steps.gate.outputs.due == 'yes'
         run: python3 src/status.py

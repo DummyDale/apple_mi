@@ -1,46 +1,9 @@
-name: Apple MI newsletter
+name: Archived public newsletter
 on:
-  schedule:
-    - cron: '17 23 * * 0-4' # Mon-Fri 08:17 KST, delivery only
-    - cron: '17 0 * * 1-5'  # Mon-Fri 09:17 KST, delivery only
-  push:
-    branches: [main]
-    paths: ['config/mail-request.txt']
   workflow_dispatch:
-    inputs:
-      mode:
-        description: Delivery mode (send is limited to today 08-12 KST)
-        type: choice
-        options: [preview, test, send]
-        default: preview
-      day:
-        description: 일보 날짜 (한국시간 오늘은 빈칸, preview/test만 YYYY-MM-DD 또는 YYYYMMDD 입력 가능)
-        required: false
-        type: string
-permissions:
-  contents: write
-  issues: write
-concurrency:
-  group: apple-mi-newsletter
-  cancel-in-progress: false
+permissions: {}
 jobs:
-  newsletter:
-    if: github.ref == 'refs/heads/main'
+  archived:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: main
-          persist-credentials: false
-      - name: Offline checks
-        run: python3 -m unittest discover -s tests -v
-      - name: Prepare or deliver reviewed newsletter
-        env:
-          GH_TOKEN: ${{ github.token }}
-          MODE: ${{ inputs.mode || 'send' }}
-          REPORT_DAY: ${{ inputs.day }}
-          GMAIL_ADDRESS: ${{ inputs.mode != 'preview' && secrets.GMAIL_ADDRESS || '' }}
-          GMAIL_APP_PASSWORD: ${{ inputs.mode != 'preview' && secrets.GMAIL_APP_PASSWORD || '' }}
-          RECIPIENT: ${{ inputs.mode == 'test' && secrets.APPLE_MI_TEST_RECIPIENT || (inputs.mode != 'test' && inputs.mode != 'preview' && secrets.APPLE_MI_RECIPIENT) || '' }}
-        run: python3 src/send_newsletter.py
+      - run: echo 'Retired. No publication or email delivery.'

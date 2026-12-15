@@ -20,7 +20,7 @@ class Newsletter(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
             self.assertFalse(morning.due(root,NOW.replace(hour=2),'schedule'))
-            self.assertFalse(morning.due(root,NOW,'schedule'))
+            self.assertTrue(morning.due(root,NOW,'schedule'))
             folder=root/'exports'/str(DAY)
             folder.mkdir(parents=True)
             self.assertTrue(morning.due(root,NOW.replace(hour=6),'schedule'))
