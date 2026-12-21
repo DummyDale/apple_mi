@@ -1,113 +1,122 @@
 {
   "schema": 1,
-  "latest": "2026-12-21",
+  "latest": "2026-12-22",
   "days": [
     {
       "day": "2026-12-07",
       "sha256": {
+        "status.json": "8df22e8322731bc359df679c1ea80867ec7c5f73846cad7a6df72fd7b943879a",
         "news.jsonl": "d9f0a4fca1e972de281e84ca42d18b839f666bfe1f2fcf3bf4493ee5871e51f7",
         "headlines.jsonl": "b1e814408ea8b6addc4673086b37dda2865b2c21a9548b49c842a2ff2c368216",
-        "review.md": "97489235c8c1ce96b46456a084733eeefb8b994da885ebd47b89ee6c796059f2",
-        "status.json": "8df22e8322731bc359df679c1ea80867ec7c5f73846cad7a6df72fd7b943879a"
+        "review.md": "97489235c8c1ce96b46456a084733eeefb8b994da885ebd47b89ee6c796059f2"
       }
     },
     {
       "day": "2026-12-08",
       "sha256": {
+        "status.json": "fe1a1411813fcdc69a8f217f42f9995801f79f283131d116e40d1aca81e15744",
         "news.jsonl": "a9a14a6128c47b9dabadf52529ff9809b61f043e4d8003230d536bd63fa2a410",
         "headlines.jsonl": "c22ae672a601aa217ff81cd79ab3b2c68b4f1056326f2a45dadaddb8ce97c3c9",
-        "review.md": "ba5a61d4d5356e742da40edd78af8d9a0e510c84cc4721a8897c6050e127329f",
-        "status.json": "fe1a1411813fcdc69a8f217f42f9995801f79f283131d116e40d1aca81e15744"
+        "review.md": "ba5a61d4d5356e742da40edd78af8d9a0e510c84cc4721a8897c6050e127329f"
       }
     },
     {
       "day": "2026-12-09",
       "sha256": {
+        "status.json": "9b2227b15c91a0b17f96fe770a702f38ef01baf225db7a5f98d29504be7c9d78",
         "news.jsonl": "831e24463fdbb382a05e4db8ac2c5618317a9a08656e1785525c66585d5e7ef1",
         "headlines.jsonl": "18f5e458f054b869164fb1e9b01fa842309a8b2d44971c08647edc9994aca3db",
-        "review.md": "8b0d7fc8ded47844eb070f3fc2f5231fed34248c8322290149b229699eb56f36",
-        "status.json": "9b2227b15c91a0b17f96fe770a702f38ef01baf225db7a5f98d29504be7c9d78"
+        "review.md": "8b0d7fc8ded47844eb070f3fc2f5231fed34248c8322290149b229699eb56f36"
       }
     },
     {
       "day": "2026-12-10",
       "sha256": {
+        "status.json": "9eaa1d32da107c5f9fc50af9fbd05e89c9fade360d8e813772ea92c880ef5a46",
         "news.jsonl": "916c9d07f42be3d24ec84c99ce61d6d23132358ecd8d2b64935f84f287137b29",
         "headlines.jsonl": "b7accc26335b61969ea4519a6639401f3906a7948c9708762e61fe8d24a678b7",
-        "review.md": "418707f50f7a572827e7d00c4ebb0d3fd2035bc05261fd79b99bef19cffaff47",
-        "status.json": "9eaa1d32da107c5f9fc50af9fbd05e89c9fade360d8e813772ea92c880ef5a46"
+        "review.md": "418707f50f7a572827e7d00c4ebb0d3fd2035bc05261fd79b99bef19cffaff47"
       }
     },
     {
       "day": "2026-12-11",
       "sha256": {
+        "status.json": "df8d7a85b1aa45a5aa59d974991b2b0c0d80f91c25ee7e7947a4bbf117c6ba8c",
         "news.jsonl": "d00260f9fee29d822ccb7db7a1a006035b397bb349da9d51171d62cdded07e2b",
         "headlines.jsonl": "2e28bc3f6a9c83e1af8a5d0147af550c4784642399a2e515ca86e9b6502e9ad9",
-        "review.md": "517cd5514b63cd9ac03d0b5f756919d36562a2a20d61a3a18c95a38382cdfa81",
-        "status.json": "df8d7a85b1aa45a5aa59d974991b2b0c0d80f91c25ee7e7947a4bbf117c6ba8c"
+        "review.md": "517cd5514b63cd9ac03d0b5f756919d36562a2a20d61a3a18c95a38382cdfa81"
       }
     },
     {
       "day": "2026-12-12",
       "sha256": {
+        "status.json": "9906a8459623e260087f1745af02b852c7243109d4919ef2bfd194d5c37a226f",
         "news.jsonl": "104e8d7dd8b90f30d881be776692e8d51ec36850b63e2dbbb03ee2a78ab0813a",
         "headlines.jsonl": "1417cdc3c837dc1cdd3a32d4544f302e5bbe7326c139e2821c8dfa9a80b5f6b0",
-        "review.md": "e5bfef9788b7f1bce4ebdcd81bb4c26bb7c804b2e8af86e419f58910f331fc95",
-        "status.json": "9906a8459623e260087f1745af02b852c7243109d4919ef2bfd194d5c37a226f"
+        "review.md": "e5bfef9788b7f1bce4ebdcd81bb4c26bb7c804b2e8af86e419f58910f331fc95"
       }
     },
     {
       "day": "2026-12-13",
       "sha256": {
+        "status.json": "6215310db06a314c39db04aa78aa89ee35607e5d1f0353876d05343875bcca74",
         "news.jsonl": "1c61b361fedc886d639bf4f8904ec1fb9d994f8bb1ecf1fe40e6f66d561fe27e",
         "headlines.jsonl": "ab35c2c603317da2229719e9eaf833ad81f38dcb7d6bfa86a68fe70bb1d12ae9",
-        "review.md": "6e4bb45631519432f60d4ef1a878ab8aa1ad7acbefad05c977172d61a04398b6",
-        "status.json": "6215310db06a314c39db04aa78aa89ee35607e5d1f0353876d05343875bcca74"
+        "review.md": "6e4bb45631519432f60d4ef1a878ab8aa1ad7acbefad05c977172d61a04398b6"
       }
     },
     {
       "day": "2026-12-14",
       "sha256": {
+        "status.json": "3345746b3e342562c42a3cb663ab44cf361131149908c17295abd58f37c6b1e2",
         "news.jsonl": "a40efd40ba8ed08fe292cc1d7307212890512bb6c3dee00a34f68132568af631",
         "headlines.jsonl": "9232280c9523444258e1e85da94bf83a828f202ee81f4db8982e681f3f510ca0",
-        "review.md": "f27ad580cee3ba6b9e31972b8fd0e9878c230e76782745ac3a332bc769279ef9",
-        "status.json": "3345746b3e342562c42a3cb663ab44cf361131149908c17295abd58f37c6b1e2"
+        "review.md": "f27ad580cee3ba6b9e31972b8fd0e9878c230e76782745ac3a332bc769279ef9"
       }
     },
     {
       "day": "2026-12-16",
       "sha256": {
+        "status.json": "2bca7ab710adedf81934529e358e1ffc10e847ba3d093b8c64f463a5a7c10314",
         "news.jsonl": "2bf81792abd02d219d1670c129dac2484d42357036655d6e94411103e1dfb422",
         "headlines.jsonl": "87e82e1d6b0a7c15d22c894ce06da2a12bb5bf33c4f24da13146123026e69de5",
-        "review.md": "e3d273fcf30cf1fd5641192ecb399bf0bf710626f49c5b8101258d8e895d4088",
-        "status.json": "2bca7ab710adedf81934529e358e1ffc10e847ba3d093b8c64f463a5a7c10314"
+        "review.md": "e3d273fcf30cf1fd5641192ecb399bf0bf710626f49c5b8101258d8e895d4088"
       }
     },
     {
       "day": "2026-12-17",
       "sha256": {
+        "status.json": "cfc1ea3dcc1cc59b423786ec799e09ebaf8a4f25f74b6de3f590ea2a350d7a3e",
         "news.jsonl": "7560938581a8622b331ddf8330d228265c7d731cb7cdf73edac195b2b1c1e0e3",
         "headlines.jsonl": "3e9f0ff6667c4f3da590e6cd9cc271ccd578a3b5831754e0c84249ea3a185c48",
-        "review.md": "e918fe57866e25d11a2791b94f32bb157e3f4e67e43032879b8b07470dbae4a0",
-        "status.json": "cfc1ea3dcc1cc59b423786ec799e09ebaf8a4f25f74b6de3f590ea2a350d7a3e"
+        "review.md": "e918fe57866e25d11a2791b94f32bb157e3f4e67e43032879b8b07470dbae4a0"
       }
     },
     {
       "day": "2026-12-18",
       "sha256": {
+        "status.json": "635633d0212dd736332938ee2719f3bae4d61ced55f6d4a95eb3e7c1c3705693",
         "news.jsonl": "ae1341af07cef49a1cd392f0c73f07db8643555e5f907be78d3c480d27c8c699",
         "headlines.jsonl": "144602a7d326fcadb3df0bae6a7612f0a929ba288d6debe0f7051a5cc7d7f0c9",
-        "review.md": "02c959398543bfaeeaa3a0eee653933d62fa919eaef65f8739ebe84b7c733fd1",
-        "status.json": "635633d0212dd736332938ee2719f3bae4d61ced55f6d4a95eb3e7c1c3705693"
+        "review.md": "02c959398543bfaeeaa3a0eee653933d62fa919eaef65f8739ebe84b7c733fd1"
       }
     },
     {
       "day": "2026-12-21",
       "sha256": {
+        "status.json": "3777dc04af773d37fe3ada20ff47da6b909848a0181c080a3248f9a546a4d412",
         "news.jsonl": "5f8e53379959b91746d47a91b1d3f7ee93dedd5f4b48a5b9a607d381ecfc25df",
         "headlines.jsonl": "b4a31a7279ddcdb0310835331eb45e4efaa1e3ac22995aec5c7aa42f346b1876",
-        "review.md": "072b0a616ddc96ad6e6111dbe1c6da63afbd565b0e287702d8bd69e187ccb44f",
-        "status.json": "3777dc04af773d37fe3ada20ff47da6b909848a0181c080a3248f9a546a4d412"
+        "review.md": "072b0a616ddc96ad6e6111dbe1c6da63afbd565b0e287702d8bd69e187ccb44f"
+      }
+    },
+    {
+      "day": "2026-12-22",
+      "sha256": {
+        "status.json": "56d8ba4766582e85ebd0c125468566343bbbf94eacf56f025512dd4ec8a6dc71",
+        "news.jsonl": "afe16b1a4b70598d7f6b855310fce363a883b5252e55e3e6916c88a4b1dd3348",
+        "headlines.jsonl": "a92170cc83cb7265228a7b2e9ad9e6185b3aca8560e704257c2b93245ae716dd",
+        "review.md": "a3a771aed2806f937b0427c1324aa1e23b4a26ed1d0921d9baa8a672f52438d6"
       }
     }
   ]
