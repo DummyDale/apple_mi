@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "latest": "2026-12-23",
+  "latest": "2026-12-24",
   "days": [
     {
       "day": "2026-12-07",
@@ -126,6 +126,15 @@
         "news.jsonl": "3b7c7d7571f76f0074de455b7646bf4cb00a53a731ba23cb97943ef9c8cc0961",
         "headlines.jsonl": "7bf90dc71bfbbbbafdd142603d2ab86c386cf2f270568b36ffa4c4275d8fa783",
         "review.md": "5f35bbd04684af5c11bbdb1e532b4bf92d68289dafebbe084385fb00db98c6ba"
+      }
+    },
+    {
+      "day": "2026-12-24",
+      "sha256": {
+        "status.json": "d7991a89c6e168c58a213d696658b06dbb7144f8d52371647c385333d00be8b1",
+        "news.jsonl": "1e2fbf76d10fa683fc8892948752f78f0f333153887ba2e1c341e6d7b23be349",
+        "headlines.jsonl": "5edd1886cebb3235b2427354421e645bbf1fc90c380e77b19138dea9fa9d7a90",
+        "review.md": "983c33a1d622191a28ebc684e43360a5a5f575e99a9fb59f0d2aae403f43e6dd"
       }
     }
   ]
